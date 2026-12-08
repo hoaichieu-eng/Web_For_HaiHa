@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../script.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../assets/js/script.js'), 'utf8');
 
 test('album swipes navigate horizontally and ignore vertical scroll, mouse and canceled gestures', () => {
   const events = {};
@@ -50,7 +50,8 @@ function loader(photos) {
   const requests = [];
   const timers = [];
   const context = vm.createContext({ console, albumImageLoads: new WeakMap(), albumPhotos: photos,
-    albumCategories: { cute: 'Cute' }, albumPreloadQueue: [], albumPreloadWorkers: 0, albumPreloadTimer: null,
+    document: { hidden: false }, albumSlideshow: { open: false }, albumPhotoReady: false,
+    activeAlbumPhotos: photos, albumPhotoIndex: 0, albumRenderVersion: 0, albumPreloadTimer: null,
     window: { setTimeout: callback => { timers.push(callback); }, clearTimeout() {}, appCloud: {
       isReady: true,
       isImageUrlCurrent: (path, url) => valid.get(path) === url,
@@ -61,22 +62,44 @@ function loader(photos) {
   return { context, valid, requests, timers };
 }
 
-test('returning to the tab skips all successfully preloaded images', async () => {
-  const photos = [photo('a'), photo('b'), photo('c')];
+test('closed albums and loading photos never trigger background downloads', () => {
+  const app = loader(Array.from({ length: 140 }, (_, index) => photo(String(index))));
+  vm.runInContext('preloadAlbumImages()', app.context);
+  assert.equal(app.timers.length, 0); assert.equal(app.requests.length, 0);
+  app.context.albumSlideshow.open = true;
+  vm.runInContext('preloadAlbumImages()', app.context);
+  assert.equal(app.timers.length, 0); assert.equal(app.requests.length, 0);
+});
+
+test('only the next two photos are prefetched and returning to the tab reuses loaded images', async () => {
+  const photos = [photo('a'), photo('b'), photo('c'), photo('d'), photo('another-album')];
   const app = loader(photos);
+  app.context.activeAlbumPhotos = photos.slice(0, 4);
+  app.context.albumSlideshow.open = true; app.context.albumPhotoReady = true;
+  await vm.runInContext('loadAlbumImage(albumPhotos[0])', app.context);
   vm.runInContext('preloadAlbumImages()', app.context);
   app.timers.shift()(); await flush();
   assert.equal(app.requests.length, 3);
-  assert.ok(photos.every(photo => photo.image.decoded === 1));
+  assert.ok(photos.slice(0, 3).every(photo => photo.image.decoded === 1));
+  assert.equal(photos[3].image.decoded, 0); assert.equal(photos[4].image.decoded, 0);
   vm.runInContext('preloadAlbumImages()', app.context);
   app.timers.shift()(); await flush();
   assert.equal(app.requests.length, 3);
-  assert.ok(photos.every(photo => photo.image.decoded === 1));
+  assert.ok(photos.slice(0, 3).every(photo => photo.image.decoded === 1));
   app.valid.delete('b');
   vm.runInContext('preloadAlbumImages()', app.context);
   app.timers.shift()(); await flush();
   assert.deepEqual(app.requests, ['a', 'b', 'c', 'b']);
   assert.equal(photos[1].image.decoded, 2);
+});
+
+test('queued prefetch stops after closing, backgrounding or selecting a different photo', async () => {
+  for (const change of [context => context.albumSlideshow.open = false, context => context.document.hidden = true, context => context.albumRenderVersion++]) {
+    const app = loader([photo('a'), photo('b'), photo('c')]);
+    app.context.albumSlideshow.open = true; app.context.albumPhotoReady = true;
+    vm.runInContext('preloadAlbumImages()', app.context); change(app.context);
+    app.timers.shift()(); await flush(); assert.equal(app.requests.length, 0);
+  }
 });
 
 test('pending requests are shared and failed images can retry', async () => {
@@ -139,6 +162,7 @@ function slideshow() {
   let nextTimer = 0;
   const loads = [deferred(), deferred()];
   const fade = deferred();
+  let preloads = 0;
   const elements = () => ({ hidden: false, removeAttribute() {} });
   const photos = [photo('a'), photo('b')];
   const context = vm.createContext({
@@ -151,6 +175,7 @@ function slideshow() {
     albumFade: null, albumTransition: Promise.resolve(),
     loadAlbumImage: item => loads[photos.indexOf(item)].promise,
     transitionAlbumImage: () => fade.promise,
+    preloadAlbumImages: () => preloads++,
     showImageUploadStatus: message => { throw new Error(message); },
     window: {
       clearTimeout(id) { timers.delete(id); },
@@ -158,7 +183,7 @@ function slideshow() {
     },
   });
   vm.runInContext(source.slice(source.indexOf('function renderAlbumPhoto()'), source.indexOf('albumSlideshowPrevious.addEventListener')), context);
-  return { context, timers, loads, fade };
+  return { context, timers, loads, fade, preloads: () => preloads };
 }
 
 test('autoplay waits for both download and completed fade before counting 3 seconds', async () => {
@@ -167,7 +192,9 @@ test('autoplay waits for both download and completed fade before counting 3 seco
   assert.equal(app.timers.size, 0, 'no timer while image is loading');
   app.loads[0].resolve('a'); await flush();
   assert.equal(app.timers.size, 0, 'no timer during fade');
+  assert.equal(app.preloads(), 0);
   app.fade.resolve(); await flush();
+  assert.equal(app.preloads(), 1);
   assert.equal(app.timers.size, 1);
   const timer = [...app.timers.values()][0];
   assert.equal(timer.delay, 3000);

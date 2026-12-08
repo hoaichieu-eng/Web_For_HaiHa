@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../notifications.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../assets/js/notifications.js'), 'utf8');
 
-function setup(reducedMotion = false) {
+function setup(reducedMotion = false, animationAPI) {
   class Element {
     constructor() { this.events = {}; this.attributes = {}; this.children = []; this.hidden = false; this.disabled = false; }
     addEventListener(key, fn) { this.events[key] = fn; }
@@ -33,13 +33,42 @@ function setup(reducedMotion = false) {
       result = { items: result.items.map(item => ({ ...item, read: true })), unread: 0 };
     },
   };
+  const opened = [];
   vm.runInNewContext(source, {
     document: { getElementById: get, createElement: () => new Element(), addEventListener() {} },
-    window: { appCloud: api, matchMedia: () => ({ matches: reducedMotion }), addEventListener: (key, fn) => { events[key] = fn; } },
+    window: { appCloud: api, appDreams: { open: id => opened.push(id) }, appAnimations: animationAPI, matchMedia: () => ({ matches: reducedMotion }), addEventListener: (key, fn) => { events[key] = fn; } },
   });
-  return { get, api, calls, events, setResult: next => { result = next; }, setResponse: next => { response = next; }, failMark: () => { markFails = true; }, marks: () => marks };
+  return { get, api, calls, events, opened, setResult: next => { result = next; }, setResponse: next => { response = next; }, failMark: () => { markFails = true; }, marks: () => marks };
 }
 const item = (id, key = 'entertainment:movies') => ({ id, key, action: 'added', created_at: '2026-11-04T05:00:00Z', read: false });
+
+test('precise links wait until the notification panel closes and deleted items remain section links', async () => {
+  const transitions = [];
+  const app = setup(false, { panel(dialog, anchor, opening, done) { if (!opening) transitions.push(done); } });
+  app.setResult({ items: [{ ...item(1, 'love-shared-dreams'), details: { id: 'wish-1' } }], unread: 1 });
+  app.get('notification-dialog').showModal(); await app.events['app-cloud-ready']();
+  app.get('notification-list').children[0].children[0].events.click(); assert.deepEqual(app.opened, []);
+  transitions.shift()(); assert.deepEqual(app.opened, ['wish-1']);
+  app.setResult({ items: [{ ...item(2, 'love-shared-dreams'), action: 'deleted', details: { id: 'wish-2' } }], unread: 1 });
+  app.get('notification-dialog').showModal(); await app.events['app-activity-changed']();
+  app.get('notification-list').children[0].children[0].events.click(); transitions.shift()(); assert.deepEqual(app.opened, ['wish-1']);
+});
+
+test('notification morph retains the modal until closing completes and Escape uses the same path', () => {
+  const requests = [];
+  const app = setup(false, { panel(dialog, anchor, opening, done) { requests.push({ dialog, anchor, opening, done }); } });
+  app.get('notification-toggle').events.click();
+  assert.equal(app.get('notification-dialog').open, true);
+  assert.equal(requests.at(-1).opening, true);
+  let prevented = false;
+  app.get('notification-dialog').events.cancel({ preventDefault() { prevented = true; } });
+  assert.ok(prevented);
+  assert.equal(requests.at(-1).opening, false);
+  assert.equal(app.get('notification-dialog').open, true);
+  requests.at(-1).done();
+  assert.equal(app.get('notification-dialog').open, false);
+  assert.equal(app.get('notification-toggle').focused, true);
+});
 
 test('bell rings once for new activity, skips initial history, repeated refresh and reduced motion', async () => {
   for (const reduced of [false, true]) {
@@ -144,7 +173,7 @@ function cloudAPI() {
     },
     async rpc(name) { calls.push(['rpc', name]); return { data: '42', error }; },
   };
-  const cloud = fs.readFileSync(path.join(__dirname, '../cloud.js'), 'utf8');
+  const cloud = fs.readFileSync(path.join(__dirname, '../assets/js/cloud.js'), 'utf8');
   const code = cloud.slice(0, cloud.indexOf('  async function initialize()'))
     .replace('let client;', 'let client = injectedClient;')
     .replace('let activeUserId = "";', 'let activeUserId = "user-a";')

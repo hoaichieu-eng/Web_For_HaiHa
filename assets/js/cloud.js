@@ -16,6 +16,9 @@
   const remoteVersions = new Map();
   const remoteRecords = new Map();
   const sharedKeys = [
+    "site-texts",
+    "love-stories",
+    "love-settings", "love-quiz-questions", "album-options", "love-trash",
     "love-shared-dreams",
     "love-dream-balloons",
     "rating:movies",
@@ -38,6 +41,25 @@
   let activeUserId = "";
   let channel;
   let deviceId = "";
+
+  const imageCachePrefix = user => `signed-images:${config.supabaseUrl || ""}:${user}:`;
+  function cachedImageUrl(path) {
+    try {
+      const entry = JSON.parse(window.sessionStorage.getItem(imageCachePrefix(activeUserId) + path) || "null");
+      if (entry && typeof entry.url === "string" && Number.isFinite(entry.expiresAt) && entry.expiresAt > Date.now() && entry.expiresAt <= Date.now() + 50 * 60 * 1000) return entry;
+    } catch (_) { /* A blocked or full session cache must not block images. */ }
+    return null;
+  }
+  function forgetImageUrl(path) {
+    imageUrls.delete(path);
+    try { window.sessionStorage.removeItem(imageCachePrefix(activeUserId) + path); } catch (_) {}
+  }
+  function clearImageSession() {
+    try {
+      const storage = window.sessionStorage, prefix = imageCachePrefix(activeUserId);
+      for (let index = storage.length - 1; index >= 0; index--) { const key = storage.key(index); if (key?.startsWith(prefix)) storage.removeItem(key); }
+    } catch (_) {}
+  }
 
   function showStatus(message, persistent = false) {
     const status = document.getElementById("image-upload-status");
@@ -91,7 +113,7 @@
 
   function mergeSharedValue(base, desired, remote) {
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    const conflict = () => { throw new Error("Mục này vừa được thay đổi trên thiết bị khác. Dữ liệu mới đã được cập nhật; hãy thử lại."); };
+    const conflict = () => { const error = new Error("Mục này vừa được thay đổi trên thiết bị khác. Hãy so sánh hai phiên bản trước khi lưu."); error.code = "EDIT_CONFLICT"; throw error; };
     if (same(base, remote) || same(desired, remote)) return desired;
     if (!Array.isArray(desired) || (base !== undefined && !Array.isArray(base)) || !Array.isArray(remote)) return conflict();
     const previous = base || [];
@@ -175,6 +197,9 @@
         }
       } catch (_) { /* Keep the last known data if the connection is unavailable. */ }
       showStatus(`Không lưu được dữ liệu dùng chung: ${error.message}`);
+      if (error.code === "EDIT_CONFLICT" && typeof window.dispatchEvent === "function" && typeof CustomEvent !== "undefined") {
+        window.dispatchEvent(new CustomEvent("app-sync-conflict", { detail: { key, base, desired, remote: latest?.value } }));
+      }
       return { saved: false, value: latest?.value, hasLatest: latest !== undefined, version: Date.parse(latest?.updated_at) || 0 };
     }
   }
@@ -253,6 +278,7 @@
   }
 
   function lockApp() {
+    clearImageSession();
     activeUserId = "";
     window.dispatchEvent(new CustomEvent("app-cloud-locked"));
     imageUrls.clear();
@@ -271,7 +297,7 @@
     async notifications(beforeId) {
       if (!client || !activeUserId) throw new Error("Cần đăng nhập để xem thông báo.");
       let query = client.from("activity_events")
-        .select("id,key,action,created_at,activity_reads(event_id)")
+        .select("*,activity_reads(event_id)")
         .or(`actor_id.neq.${activeUserId},actor_device.neq.${deviceId}`)
         .order("id", { ascending: false }).limit(30);
       if (beforeId) query = query.lt("id", beforeId);
@@ -359,19 +385,28 @@
         contentType: file.type,
       });
       if (error) throw error;
+      forgetImageUrl(path);
     },
     async imageUrl(path) {
       if (!client || !activeUserId) throw new Error("Bạn cần đăng nhập để xem ảnh.");
       const cached = imageUrls.get(path);
-      if (cached && cached.expiresAt > Date.now()) return cached.promise;
+      if (cached && cached.user === activeUserId && cached.expiresAt > Date.now()) return cached.promise;
 
-      const entry = { expiresAt: Date.now() + 50 * 60 * 1000 };
+      const restored = cachedImageUrl(path);
+      if (restored) {
+        const entry = { ...restored, user: activeUserId, promise: Promise.resolve(restored.url) }; imageUrls.set(path, entry); return entry.promise;
+      }
+
+      const user = activeUserId;
+      const entry = { user, expiresAt: Date.now() + 50 * 60 * 1000 };
       entry.promise = client.storage
         .from("shared-images")
         .createSignedUrl(path, 3600)
         .then(({ data, error }) => {
           if (error) throw error;
+          if (activeUserId !== user) throw new Error("Phiên đăng nhập đã thay đổi.");
           entry.url = data.signedUrl;
+          try { window.sessionStorage.setItem(imageCachePrefix(user) + path, JSON.stringify({ url: entry.url, expiresAt: entry.expiresAt })); } catch (_) {}
           return data.signedUrl;
         })
         .catch((error) => {
@@ -383,14 +418,14 @@
     },
     isImageUrlCurrent(path, url) {
       const entry = imageUrls.get(path);
-      return Boolean(entry && entry.expiresAt > Date.now() && entry.url === url);
+      return Boolean(entry && entry.user === activeUserId && entry.expiresAt > Date.now() && entry.url === url);
     },
     async deleteImages(paths) {
       if (!client || !activeUserId) throw new Error("Bạn cần đăng nhập để xóa ảnh.");
       if (!paths.length) return;
       const { error } = await client.storage.from("shared-images").remove(paths);
       if (error) throw error;
-      paths.forEach((path) => imageUrls.delete(path));
+      paths.forEach(forgetImageUrl);
     },
     showStatus,
   };

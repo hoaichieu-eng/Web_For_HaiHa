@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../script.js'), 'utf8');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../assets/js/script.js'), 'utf8');
 const wheelSource = source.slice(source.indexOf('const wheelEntriesInput'), source.indexOf('const motionPreference'));
 
 function setup(storage = new Map(), blocked = false) {

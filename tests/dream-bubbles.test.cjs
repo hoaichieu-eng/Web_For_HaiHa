@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../dreams.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../assets/js/dreams.js'), 'utf8');
 
 function garden(initial = [], reducedMotion = false, balloonConfig) {
   class Element {
@@ -36,10 +36,8 @@ function garden(initial = [], reducedMotion = false, balloonConfig) {
   const timers = [];
   let persist = async () => true;
   const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-  vm.runInNewContext(source, {
-    document: { getElementById: get, body, querySelector: selector => body.querySelector(selector),
-      createElement: tag => { const element = new Element(); element.tag = tag; return element; } },
-    window: { matchMedia: () => ({ matches: reducedMotion }), crypto: { randomUUID: () => 'new-dream' },
+  const themeEvents = {}, root = { dataset: {} };
+  const appWindow = { matchMedia: () => ({ matches: reducedMotion }), crypto: { randomUUID: () => 'new-dream' },
       setTimeout: callback => timers.push(callback), appCloud: {
         subscribe(key, callback) { listeners.set(key, callback); callback(clone(records.get(key))); },
         async set(key, value) {
@@ -51,9 +49,14 @@ function garden(initial = [], reducedMotion = false, balloonConfig) {
           return saved;
         },
       },
-    },
+  };
+  vm.runInNewContext(source, {
+    document: { documentElement: root, addEventListener: (name, callback) => { themeEvents[name] = callback; }, getElementById: get, body, querySelector: selector => body.querySelector(selector),
+      createElement: tag => { const element = new Element(); element.tag = tag; return element; } },
+    window: appWindow,
   });
-  return { get, body, writes, sizeWrites, timers,
+  return { get, body, writes, sizeWrites, timers, api: appWindow.appDreams,
+    theme(symbol) { root.dataset.completionSymbol = symbol; themeEvents['app-theme-change'](); },
     setPersist: fn => { persist = fn; },
     sync: value => { records.set('love-shared-dreams', clone(value)); listeners.get('love-shared-dreams')(clone(value)); },
     syncSize: value => { records.set('love-dream-balloons', clone(value)); listeners.get('love-dream-balloons')(clone(value)); },
@@ -72,6 +75,46 @@ test('legacy dreams render as pending, remote completion restores without firewo
   app.sync([{ id: 'a', text: 'Our dream', completed: true }]);
   assert.ok(app.bubbles()[0].className.includes('is-complete'));
   assert.equal(app.body.children.length, 0);
+});
+
+test('shooting-star wishes use the shared store, preserve existing dreams and allocate a free balloon', async () => {
+  const original = [{ id: 'a', text: 'Old wish', slot: 0, completed: true }, { id: 'b', text: 'Another wish', slot: 2 }];
+  const app = garden(original);
+  assert.equal(await app.api.addWish('  New wish  '), true);
+  assert.deepEqual(app.writes[0].slice(0, 2), original);
+  assert.deepEqual(app.writes[0][2], { id: 'new-dream', text: 'New wish', slot: 1, completed: false });
+  assert.ok(app.bubbles().some(button => button.children[0].textContent === 'New wish'));
+  const full = garden(Array.from({ length: 6 }, (_, slot) => ({ id: String(slot), text: 'Wish ' + slot, slot })));
+  assert.equal(await full.api.addWish('A seventh wish'), true);
+  assert.equal(full.writes[0][6].slot, 6);
+  assert.equal(full.bubbles().length, 7);
+});
+
+test('shooting-star saving rejects blank input, blocks duplicates and rolls back failed writes', async () => {
+  const app = garden([{ id: 'old', text: 'Existing wish' }]);
+  assert.equal(await app.api.addWish('   '), false);
+  assert.equal(await app.api.addWish('x'.repeat(241)), false);
+  assert.equal(app.writes.length, 0);
+  let finish;
+  app.setPersist(() => new Promise(resolve => { finish = resolve; }));
+  const pending = app.api.addWish('Try saving');
+  assert.equal(await app.api.addWish('Duplicate'), false);
+  finish(false);
+  assert.equal(await pending, false);
+  assert.equal(app.writes.length, 1);
+  assert.equal(app.bubbles()[0].children[0].textContent, 'Existing wish');
+  assert.equal(app.get('shared-dream-summary').textContent.startsWith('1 '), true);
+});
+
+test('theme changes update completion symbols in open editors and saved dreams without writing data', () => {
+  const app = garden([{ id: 'done', text: 'Đi biển', completed: true }, { id: 'pending', text: 'Đi chơi', slot: 1 }]);
+  app.theme('🌸');
+  assert.match(app.bubbles()[0].children[0].textContent, /^🌸 /);
+  app.open(1);
+  assert.equal(app.get('dream-editor-complete').textContent, 'Hoàn thành 🌸');
+  app.theme('🎁');
+  assert.equal(app.get('dream-editor-complete').textContent, 'Hoàn thành 🎁');
+  assert.equal(app.writes.length, 0);
 });
 
 test('empty balloons show no label and the editor accepts input after growth stops', async () => {

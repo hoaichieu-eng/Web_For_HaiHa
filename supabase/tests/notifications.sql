@@ -1,4 +1,4 @@
--- Run in Supabase SQL Editor after supabase-setup.sql. All test data rolls back.
+-- Run in Supabase SQL Editor after supabase/setup.sql. All test data rolls back.
 begin;
 insert into auth.users(id) values
   ('f002cfe0-616b-486b-8c3d-f737f6ab01a1'),

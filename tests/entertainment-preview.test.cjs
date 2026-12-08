@@ -3,18 +3,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../script.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../assets/js/script.js'), 'utf8');
 const start = source.indexOf('document.querySelectorAll("[data-entertainment]")');
 const end = source.indexOf('// MINIGAME:', start);
 
 function setup(initial = [], options = {}) {
-  const animations = [];
+  const animations = [], layouts = [];
   class Element {
     constructor() {
       this.children = []; this.events = {}; this.attributes = {}; this.value = ''; this.hidden = false; this.validity = { valid: true };
       if (options.animate) this.animate = () => {
-        let finish;
-        const animation = { finished: new Promise(resolve => { finish = resolve; }), cancel() {}, finish: () => finish() };
+        let finish, reject;
+        const animation = { finished: new Promise((resolve, no) => { finish = resolve; reject = no; }), cancel() { if (options.motion) reject(Error('cancelled')); }, finish: () => finish() };
         animations.push(animation);
         return animation;
       };
@@ -57,7 +57,10 @@ function setup(initial = [], options = {}) {
   }
   vm.runInNewContext(source.slice(start, end), {
     document: { querySelectorAll: () => [card], createElement: () => new Element(), activeElement: null },
-    window: { matchMedia: () => ({ matches: false }), appCloud: {
+    window: { matchMedia: () => ({ matches: false }),
+      appAnimations: options.motion ? { enabled: () => true, capture: elements => elements,
+        reflow(before, after) { layouts.push({ before, after }); }, play: element => element.animate() } : undefined,
+      appCloud: {
       get: key => data[key],
       subscribe: (key, fn) => { listeners[key] = fn; fn(); },
       set: async (key, value) => {
@@ -69,7 +72,7 @@ function setup(initial = [], options = {}) {
     } },
   });
   const find = className => card.children.find(element => element.className === className);
-  return { list, form, inputs, update, writes, animations, more: find('entertainment-more'), count: find('entertainment-count'), empty: find('entertainment-empty'), status: find('entertainment-status') };
+  return { list, form, inputs, update, writes, animations, layouts, more: find('entertainment-more'), count: find('entertainment-count'), empty: find('entertainment-empty'), status: find('entertainment-status') };
 }
 
 const items = Array.from({ length: 5 }, (_, i) => ({ id: String(i), name: `Phim ${i}`, rating: i === 0 ? 0 : 8.5 }));
@@ -165,4 +168,15 @@ test('deletion animation waits for persistence and only removes the row when ani
   app.animations[0].finish();
   await Promise.resolve();
   assert.equal(app.list.children.length, 4);
+});
+
+test('canceling an exit still removes the saved deletion and reflows surviving rows', async () => {
+  const app = setup(items, { animate: true, motion: true });
+  app.layouts.length = 0;
+  const row = app.list.children[0];
+  await row.children[2].events.click();
+  assert.equal(app.list.children.length, 5);
+  app.animations[0].cancel(); await Promise.resolve();
+  assert.equal(app.list.children.length, 4);
+  assert.ok(app.layouts.some(layout => layout.before.includes(row) && !layout.after.includes(row)));
 });

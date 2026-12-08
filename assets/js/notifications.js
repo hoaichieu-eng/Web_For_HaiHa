@@ -8,6 +8,12 @@
   const message = document.getElementById("notification-message");
   const markRead = document.getElementById("notification-read");
   const loadMore = document.getElementById("notification-load");
+  function closePanel(after) {
+    if (!dialog.open) return;
+    const finish = () => { dialog.close(); if (typeof after === "function") after(); };
+    if (window.appAnimations) window.appAnimations.panel(dialog, toggle, false, finish);
+    else finish();
+  }
   let items = [];
   let revision = 0;
   let readPending = false;
@@ -16,6 +22,7 @@
 
   function describe(key) {
     const sections = {
+      "love-stories": ["câu chuyện của chúng mình", "story"],
       "entertainment:movies": ["danh sách phim", "entertainment"],
       "entertainment:songs": ["những bài hát yêu thích", "entertainment"],
       "entertainment:foods": ["những món ăn yêu thích", "entertainment"],
@@ -55,7 +62,15 @@
         day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
       });
       link.append(title, time);
-      link.addEventListener("click", () => dialog.close());
+      link.addEventListener("click", () => {
+        closePanel(() => {
+        const id = item.details?.id;
+        if (!id || item.action === "deleted") return;
+        if (item.key === "love-stories") window.appStories?.open(id);
+        else if (item.key === "love-shared-dreams") window.appDreams?.open(id);
+        else if (item.key.startsWith("album:")) window.appAlbum?.open(item.key.slice(6), id);
+        });
+      });
       row.append(link);
       return row;
     }));
@@ -94,9 +109,10 @@
     }
   }
 
-  toggle.addEventListener("click", () => { dialog.showModal(); refresh(); });
-  document.getElementById("notification-close").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  toggle.addEventListener("click", () => { dialog.showModal(); window.appAnimations?.panel(dialog, toggle, true); refresh(); });
+  document.getElementById("notification-close").addEventListener("click", closePanel);
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) closePanel(); });
+  dialog.addEventListener("cancel", event => { if (window.appAnimations) { event.preventDefault(); closePanel(); } });
   dialog.addEventListener("close", () => toggle.focus());
   document.getElementById("notification-refresh").addEventListener("click", () => refresh());
   loadMore.addEventListener("click", () => refresh(true));

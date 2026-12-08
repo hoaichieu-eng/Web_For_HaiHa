@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../cloud.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../assets/js/cloud.js'), 'utf8');
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 
 function database(key, value) {
@@ -67,6 +67,29 @@ test('two devices adding album images preserve both additions', async () => {
   ]);
   assert.deepEqual(results, [true, true]);
   assert.deepEqual(db.rows.get(key).value.map(item => item.id).sort(), ['a', 'b', 'old']);
+});
+
+test('two devices editing different page text regions preserve both changes', async () => {
+  const key = 'site-texts';
+  const base = [{ id: 'hero', text: 'Original hero' }, { id: 'profile', text: 'Original profile' }];
+  const db = database(key, base);
+  const a = device(db, key, base), b = device(db, key, base);
+  const results = await Promise.all([
+    a.api.set(key, [{ id: 'hero', text: 'New hero' }, base[1]]),
+    b.api.set(key, [base[0], { id: 'profile', text: 'New profile' }]),
+  ]);
+  assert.deepEqual(results, [true, true]);
+  assert.deepEqual(db.rows.get(key).value, [{ id: 'hero', text: 'New hero' }, { id: 'profile', text: 'New profile' }]);
+});
+
+test('adding a story and deleting a legacy story on two devices preserves both operations', async () => {
+  const key = 'love-stories', base = [], db = database(key, base);
+  const a = device(db, key, base), b = device(db, key, base);
+  const added = { id: 'story-new', title: 'Our trip', content: 'A memory', deleted: false };
+  const removed = { id: 'legacy-2', deleted: true };
+  assert.deepEqual(await Promise.all([a.api.set(key, [added]), b.api.set(key, [removed])]), [true, true]);
+  assert.ok(db.rows.get(key).value.some(record => record.id === 'legacy-2' && record.deleted));
+  assert.ok(db.rows.get(key).value.some(record => record.id === 'story-new' && record.title === 'Our trip'));
 });
 
 test('dream completion and another device adding a dream both persist', async () => {

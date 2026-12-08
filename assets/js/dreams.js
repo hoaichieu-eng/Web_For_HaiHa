@@ -21,6 +21,11 @@
   let originalText = "";
   let openingAnimation = null;
   let openingRun = 0;
+  const completionSymbol = () => document.documentElement?.dataset?.completionSymbol || "✨";
+  function updateCompleteLabel() {
+    const dream = dreams.find(current => current.id === selectedId);
+    complete.textContent = dream?.completed === true ? "Đánh dấu chưa xong" : "Hoàn thành " + completionSymbol();
+  }
 
   function openDream(dream, slot, balloon) {
     if (saving || resizing) return;
@@ -45,7 +50,7 @@
     editorStatus.textContent = "";
     document.getElementById("dream-editor-title").textContent = dream ? "Điều ước trong quả bóng này" : "Gửi một ước mơ vào quả bóng";
     complete.hidden = remove.hidden = !dream;
-    complete.textContent = dream?.completed === true ? "Đánh dấu chưa xong" : "Hoàn thành ✨";
+    updateCompleteLabel();
     const animate = typeof editor.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     editor.dataset.opening = String(animate);
     form.inert = animate;
@@ -96,7 +101,8 @@
     message.className = "dream-celebration-message";
     message.textContent = "Một ước mơ đã thành hiện thực! ♡";
     layer.append(message);
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const effectsLevel = document.documentElement.dataset.effectsLevel;
+    if (effectsLevel !== "off" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const bounds = balloon?.getBoundingClientRect?.();
       const releaseX = bounds ? bounds.left + bounds.width / 2 : null;
       const releaseY = bounds ? Math.max(70, bounds.top - 140) : null;
@@ -110,10 +116,12 @@
         flying.style.setProperty("--release-rise", (releaseY - bounds.top - bounds.height / 2) + "px");
         layer.append(flying);
       }
-      [22, 76, 48, 18, 82, 52].forEach((left, burst) => {
-        for (let index = 0; index < 40; index += 1) {
+      const bursts = effectsLevel === "light" ? [48] : [22, 76, 48, 18, 82, 52];
+      const sparkCount = effectsLevel === "light" ? 12 : 40;
+      bursts.forEach((left, burst) => {
+        for (let index = 0; index < sparkCount; index += 1) {
           const spark = document.createElement("span");
-          const angle = index / 40 * Math.PI * 2;
+          const angle = index / sparkCount * Math.PI * 2;
           const radius = 0.65 + Math.random() * 0.35;
           spark.className = "dream-firework";
           spark.style.left = bounds ? releaseX + "px" : left + "%";
@@ -214,6 +222,7 @@
   removeBalloon.addEventListener("click", () => resizeBalloons(-1));
 
   function render() {
+    window.appAnimations?.cancelBalloonDrag();
     list.replaceChildren();
     updateBalloonControls();
     const completed = dreams.filter((dream) => dream.completed === true).length;
@@ -245,7 +254,7 @@
           const halfHeight = (dense ? 12.5 : 15) * height / 100;
           const x = (left + (dense ? 12.5 : 14.5)) * 4.2 - Math.sin(angle) * halfHeight;
           const y = (top + (dense ? 12.5 : 15)) * height / 100 + Math.cos(angle) * halfHeight + 5;
-          return '<path d="M' + x + ' ' + y + ' C' + (x + (index % 2 ? 45 : -45)) + ' ' + (y + 75) + ' 210 ' + (height - 90) + ' 210 ' + (height - 15) + '"/>';
+          return '<path data-string-slot="' + (firstSlot + index) + '" d="M' + x + ' ' + y + ' C' + (x + (index % 2 ? 45 : -45)) + ' ' + (y + 75) + ' 210 ' + (height - 90) + ' 210 ' + (height - 15) + '"/>';
         }).join("") + '</g></svg>';
       positions.forEach(([left, top, color], index) => {
         const slot = firstSlot + index;
@@ -258,6 +267,7 @@
         button.style.top = top + "%";
         button.style.transform = "rotate(" + angleFor(left, top) + "deg)";
         button.dataset.balloonAngle = String(angleFor(left, top));
+        button.dataset.dreamSlot = String(slot);
         button.dataset.balloonRatio = String(dense ? 420 / 600 : 0.29 * 420 / (0.30 * 530));
         button.style.zIndex = String(index + 1);
         button.dataset.dreamId = dream?.id || "";
@@ -266,7 +276,7 @@
         button.setAttribute("aria-label", dream ? "Mở ước mơ: " + dream.text + (dream.completed === true ? " · Đã hoàn thành" : "") : "Quả bóng trống " + (slot + 1) + ": viết ước mơ");
         const label = document.createElement("span");
         label.className = "dream-balloon-label";
-        label.textContent = dream ? (dream.completed === true ? "✓ " : "") + dream.text : "";
+        label.textContent = dream ? (dream.completed === true ? (document.documentElement?.dataset?.completionSymbol || "✓") + " " : "") + dream.text : "";
         button.append(label);
         button.addEventListener("click", () => openDream(dream, slot, button));
         bouquet.append(button);
@@ -290,10 +300,7 @@
     }
     const next = selectedId ? dreams.map((dream) => dream.id === selectedId ? { ...dream, text, slot: selectedSlot } : dream)
       : [...dreams, { id, text, completed: false, slot: selectedSlot }];
-    if (await save(next)) {
-      selectedId = id;
-      closeEditor();
-    }
+    if (await save(next)) { selectedId = id; closeEditor(); }
   });
 
   complete.addEventListener("click", async () => {
@@ -317,6 +324,22 @@
     if (await save(dreams.filter((dream) => dream.id !== selectedId))) closeEditor();
   });
 
+  window.appDreams = Object.freeze({
+    open(id) { const balloon = [...list.querySelectorAll(".dream-balloon")].find(button => button.dataset.dreamId === id); if (balloon) openDream(dreams.find(dream => dream.id === id), Number(balloon.dataset.dreamSlot), balloon); },
+    async addWish(value) {
+      const text = typeof value === "string" ? value.trim() : "";
+      if (!text || text.length > 240 || saving || resizing) return false;
+      const occupied = dreamSlots();
+      let slot = visibleSlots().find(current => !occupied.has(current));
+      if (slot === undefined) {
+        slot = 0;
+        while (occupied.has(slot)) slot += 1;
+      }
+      const id = window.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(16).slice(2);
+      return save([...dreams, { id, text, completed: false, slot }]);
+    }
+  });
+  document.addEventListener?.("app-theme-change", () => { updateCompleteLabel(); render(); });
   window.appCloud.subscribe("love-shared-dreams", (value) => {
     dreams = Array.isArray(value)
       ? value.filter((dream) => dream && typeof dream.id === "string" && typeof dream.text === "string") : [];

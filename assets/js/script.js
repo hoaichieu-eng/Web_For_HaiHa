@@ -160,25 +160,29 @@ welcomeNo.addEventListener("click", (event) => {
 
 // BỘ ĐẾM THỜI GIAN: đổi ngày bắt đầu tại đây; tháng trong Date bắt đầu từ 0.
 const startDate = new Date(2023, 0, 17, 0, 0, 0);
+let finishCounterIntro = () => {};
 
 function updateCounter() {
+  finishCounterIntro();
   const now = new Date();
+  const configured = window.appFeatureTools?.dates().relationship;
+  const effectiveStart = configured ? new Date(configured.year, configured.month - 1, configured.day) : startDate;
   const yearElement = document.getElementById("years");
   const dayElement = document.getElementById("days");
   if (!yearElement || !dayElement) return;
 
-  if (now < startDate) {
+  if (now < effectiveStart) {
     yearElement.textContent = "0";
     dayElement.textContent = "0";
     return;
   }
 
-  let years = now.getFullYear() - startDate.getFullYear();
-  const anniversary = new Date(startDate);
-  anniversary.setFullYear(startDate.getFullYear() + years);
+  let years = now.getFullYear() - effectiveStart.getFullYear();
+  const anniversary = new Date(effectiveStart);
+  anniversary.setFullYear(effectiveStart.getFullYear() + years);
   if (anniversary > now) years -= 1;
-  const yearStart = new Date(startDate);
-  yearStart.setFullYear(startDate.getFullYear() + years);
+  const yearStart = new Date(effectiveStart);
+  yearStart.setFullYear(effectiveStart.getFullYear() + years);
   const days = Math.floor((now.getTime() - yearStart.getTime()) / 86400000);
 
   yearElement.textContent = String(years);
@@ -187,32 +191,127 @@ function updateCounter() {
 
 updateCounter();
 window.setInterval(updateCounter, 60000);
+document.addEventListener("app-settings-change", updateCounter);
+
+// Play once when the counter is visible after the welcome/login screens.
+(() => {
+  const values = document.querySelector(".counter-values");
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = false, played = false;
+  const animations = [];
+  let finishIntro = () => {};
+  function startIntro() {
+    if (played || !visible || document.hidden || document.body.classList.contains("gate-open") || document.body.classList.contains("auth-open")) return;
+    played = true;
+    visibility.disconnect();
+    gates.disconnect();
+    let level = window.appThemeEffects?.getLevel();
+    if (!level) {
+      try { level = localStorage.getItem("site-effects-level"); } catch (_) {}
+      if (!["off", "light", "full"].includes(level)) level = window.matchMedia("(max-width: 760px)").matches ? "light" : "full";
+    }
+    if (motion.matches || level === "off" || typeof values.animate !== "function") return;
+    const numbers = [document.getElementById("years"), document.getElementById("days")];
+    const originals = numbers.map(element => element.textContent);
+    const live = values.getAttribute("aria-live");
+    values.setAttribute("aria-live", "off");
+    let finished = false;
+    finishIntro = () => {
+      if (finished) return;
+      finished = true;
+      animations.forEach(animation => animation.cancel());
+      numbers.forEach((element, index) => { element.textContent = originals[index]; });
+      if (live === null) values.removeAttribute("aria-live");
+      else values.setAttribute("aria-live", live);
+    };
+    finishCounterIntro = finishIntro;
+    numbers.forEach(element => {
+      const number = element.textContent;
+      const spoken = document.createElement("span");
+      spoken.className = "sr-only";
+      spoken.textContent = number;
+      const visual = document.createElement("span");
+      visual.className = "counter-odometer";
+      visual.setAttribute("aria-hidden", "true");
+      for (const digit of number) {
+        const column = document.createElement("span");
+        column.className = "counter-digit";
+        const reel = document.createElement("span");
+        reel.className = "counter-reel";
+        const steps = (level === "light" ? 10 : 20) + Number(digit);
+        for (let index = 0; index <= steps; index += 1) {
+          const cell = document.createElement("span");
+          cell.textContent = String(index % 10);
+          reel.append(cell);
+        }
+        column.append(reel);
+        visual.append(column);
+        animations.push(reel.animate([{ transform: "translateY(0)" }, { transform: `translateY(-${steps}em)` }], {
+          duration: level === "light" ? 700 : 1500, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards",
+        }));
+      }
+      element.replaceChildren(spoken, visual);
+    });
+    Promise.all(animations.map(animation => animation.finished.catch(() => {}))).then(finishIntro);
+  }
+  const visibility = new IntersectionObserver(entries => { visible = entries.some(entry => entry.isIntersecting); startIntro(); }, { threshold: .2 });
+  const gates = new MutationObserver(startIntro);
+  visibility.observe(values);
+  gates.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  motion.addEventListener("change", () => { if (motion.matches) finishIntro(); });
+  document.addEventListener("app-effects-level-change", () => { if (document.documentElement.dataset.effectsLevel === "off") finishIntro(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) finishIntro(); else startIntro(); });
+})();
 
 // ĐIỀU HƯỚNG: làm nổi bật mục hiện tại và chuyển cảnh nhẹ khi tới một phần mới.
 const sectionNavLinks = [...document.querySelectorAll(".nav-links a[href^='#'], .mobile-nav a[href^='#']")];
-const navigableSections = [...new Set(sectionNavLinks
-  .map((link) => document.getElementById(link.hash.slice(1)))
-  .filter(Boolean))];
+const navigableSections = [...document.querySelectorAll("main > section[id]")];
+
+const mobileNavItems = [...document.querySelectorAll(".mobile-nav [data-nav-sections]")];
+
+function updateSectionNavigation(id) {
+  sectionNavLinks.forEach((link) => {
+    const isCurrent = link.hash === `#${id}`;
+    link.classList.toggle("is-current", isCurrent);
+    if (isCurrent) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+  mobileNavItems.forEach((item) => {
+    const isCurrent = item.dataset.navSections.split(" ").includes(id);
+    item.classList.toggle("is-current", isCurrent);
+    if (isCurrent) item.setAttribute("aria-current", "location");
+    else item.removeAttribute("aria-current");
+  });
+}
+
+// Chọn phần gần đầu vùng đọc, kể cả khoảng trống giữa hai phần.
+let navigationFrame = 0;
+function refreshSectionNavigation() {
+  navigationFrame = 0;
+  const readingLine = document.querySelector(".topbar").getBoundingClientRect().bottom + 32;
+  let current = navigableSections[0];
+  navigableSections.forEach((section) => {
+    if (section.getBoundingClientRect().top <= readingLine) current = section;
+  });
+  if (current) updateSectionNavigation(current.id);
+}
+function scheduleSectionNavigation() {
+  if (!navigationFrame) navigationFrame = window.requestAnimationFrame(refreshSectionNavigation);
+}
+window.addEventListener("scroll", scheduleSectionNavigation, { passive: true });
+window.addEventListener("resize", scheduleSectionNavigation);
+window.addEventListener("pageshow", scheduleSectionNavigation);
+refreshSectionNavigation();
 
 if ("IntersectionObserver" in window) {
   const sectionObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-
-      entry.target.classList.add("section-entered");
-      sectionNavLinks.forEach((link) => {
-        const isCurrent = link.hash === `#${entry.target.id}`;
-        link.classList.toggle("is-current", isCurrent);
-        if (isCurrent) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      });
-      document.getElementById("mobile-more").classList.toggle("is-current",
-        Boolean(document.querySelector(".mobile-more-links a.is-current")));
+      if (entry.isIntersecting) entry.target.classList.add("section-entered");
     });
   }, { rootMargin: "-15% 0px -70% 0px", threshold: 0 });
-
   navigableSections.forEach((section) => sectionObserver.observe(section));
 }
+
 
 // CÂU CHUYỆN: mở nội dung của cột mốc trong trang sách.
 const storyBook = document.getElementById("story-book");
@@ -222,20 +321,41 @@ const storyBookTitle = document.getElementById("story-book-title");
 const storyBookContent = document.getElementById("story-book-content");
 const storyBookImage = document.getElementById("story-book-image");
 let activeStoryTrigger = null;
-
-document.querySelectorAll(".moment-trigger").forEach((trigger) => {
-  trigger.addEventListener("click", () => {
-    const moment = trigger.closest(".moment");
-    const image = moment.querySelector(".moment-card img");
+function writeStory(trigger) {
+    activeStoryTrigger?.setAttribute("aria-expanded", "false");
+    const moment = trigger.closest(".moment"), image = moment.querySelector(".moment-card img");
     activeStoryTrigger = trigger;
     storyBookPeriod.textContent = moment.querySelector(".moment-period").textContent;
     storyBookTitle.textContent = trigger.textContent;
     storyBookContent.textContent = moment.querySelector(".moment-detail").textContent;
-    storyBookImage.src = image.src;
-    storyBookImage.alt = image.alt;
+    storyBookImage.src = image.src; storyBookImage.alt = image.alt;
     trigger.setAttribute("aria-expanded", "true");
+    const page = storyBook.querySelector(".story-book-right");
+    if (page) page.scrollTop = 0;
+
+}
+document.querySelector(".timeline").addEventListener("click", (event) => {
+    const trigger = event.target.closest(".moment-trigger");
+    if (!trigger) return;
+    writeStory(trigger);
     storyBook.showModal();
-  });
+    window.appAnimations?.storyOpening(trigger.closest(".moment").querySelector(".moment-dot") || trigger, storyBook);
+});
+
+document.addEventListener("app-stories-change", () => {
+  if (storyBook.open && activeStoryTrigger?.closest(".moment").hidden) storyBook.close();
+  else if (storyBook.open && activeStoryTrigger) {
+    const image = activeStoryTrigger.closest(".moment").querySelector(".moment-card img");
+    storyBookImage.src = image.src; storyBookImage.alt = image.alt;
+  }
+
+});
+document.addEventListener("app-text-change", () => {
+  if (!storyBook.open || !activeStoryTrigger) return;
+  const moment = activeStoryTrigger.closest(".moment");
+  storyBookPeriod.textContent = moment.querySelector(".moment-period").textContent;
+  storyBookTitle.textContent = activeStoryTrigger.textContent;
+  storyBookContent.textContent = moment.querySelector(".moment-detail").textContent;
 });
 
 storyBookClose.addEventListener("click", () => storyBook.close());
@@ -304,6 +424,7 @@ document.querySelectorAll("[data-entertainment]").forEach((card) => {
   }
 
   function renderItems() {
+    const positions = window.appAnimations?.capture([...list.children]);
     const items = [...readItems()].reverse();
     count.textContent = `${items.length} trải nghiệm đã lưu`;
     empty.hidden = items.length > 0;
@@ -317,18 +438,20 @@ document.querySelectorAll("[data-entertainment]").forEach((card) => {
         if (row.exiting) return;
         const removeRow = () => {
           if (readItems().some((item) => item.id === id)) return;
+          const remaining = window.appAnimations?.capture([...list.children]);
           row.element.remove();
           rows.delete(id);
+          window.appAnimations?.reflow(remaining, [...list.children]);
         };
         if (typeof row.element.animate === "function" && !row.element.hidden
+          && (!window.appAnimations || window.appAnimations.enabled())
           && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           row.exiting = true;
           row.element.inert = true;
-          row.exitAnimation = row.element.animate([
-            { opacity: 1, height: `${row.element.getBoundingClientRect().height}px`, paddingBottom: "12px", marginBottom: "0px" },
-            { opacity: 0, height: "0px", paddingBottom: "0px", marginBottom: "-12px" },
-          ], { duration: 260, easing: "ease-in", fill: "forwards" });
-          row.exitAnimation.finished.then(removeRow).catch(() => {});
+          row.exitAnimation = window.appAnimations
+            ? window.appAnimations.play(row.element, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: .98 }], { duration: 260, fill: "forwards" }, "exit")
+            : row.element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "forwards" });
+          row.exitAnimation.finished.then(removeRow, removeRow);
         } else removeRow();
       }
     });
@@ -375,6 +498,12 @@ document.querySelectorAll("[data-entertainment]").forEach((card) => {
           status.textContent = "Đang xóa trải nghiệm…";
           pendingRemovals.add(item.id);
           try {
+            if (window.appFeatureTools) {
+              const trash = window.appCloud.get("love-trash") || [];
+              const archived = new Map(trash.map(record => [record.id, record]));
+              archived.set(`${key}:${item.id}`, { id: `${key}:${item.id}`, key, record: items.find(entry => entry.id === item.id), deletedAt: new Date().toISOString(), restored: false });
+              if (!await window.appCloud.set("love-trash", [...archived.values()])) throw Error("Chưa lưu được bản khôi phục. Mục này vẫn được giữ lại.");
+            }
             const saved = await window.appCloud.set(key, items.filter((entry) => entry.id !== item.id));
             pendingRemovals.delete(item.id);
             renderItems();
@@ -411,11 +540,14 @@ document.querySelectorAll("[data-entertainment]").forEach((card) => {
       row.element.hidden = !showAll && index >= 3;
       if (list.children[index] !== row.element) list.insertBefore(row.element, list.children[index] || null);
       if (isNew && hasRenderedItems && !row.element.hidden && typeof row.element.animate === "function"
+        && (!window.appAnimations || window.appAnimations.enabled())
         && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        row.element.animate([{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }],
-          { duration: 300, easing: "ease-out" });
+        const frames = [{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }];
+        if (window.appAnimations) window.appAnimations.play(row.element, frames, { duration: 300 }, "entry");
+        else row.element.animate(frames, { duration: 300, easing: "ease-out" });
       }
     });
+    if (hasRenderedItems) window.appAnimations?.reflow(positions, [...list.children]);
     hasRenderedItems = true;
   }
 
@@ -482,7 +614,35 @@ const quizPacks = {
     ]
   }
 };
+quizPacks.compatibility = {
+  title: "Đo độ ăn ý",
+  questions: [
+    { question: "Nếu chọn một buổi hẹn cho hai đứa, cậu chọn gì?", options: ["Nấu ăn cùng nhau ở nhà", "Đi cà phê và dạo phố", "Đi chơi xa một ngày", "Xem phim cùng nhau"] },
+    { question: "Một chuyến đi lý tưởng của hai đứa sẽ ở đâu?", options: ["Biển xanh đầy nắng", "Đà Lạt se lạnh", "Một thành phố mới", "Miền quê yên bình"] },
+    { question: "Một tối rảnh bên nhau, cậu muốn làm gì nhất?", options: ["Tâm sự thật lâu", "Chơi game hoặc minigame", "Xem phim và ăn vặt", "Cùng thử một điều mới"] },
+    { question: "Nếu chọn một món quà cho nhau, cậu thích kiểu nào?", options: ["Đồ tự làm và thư tay", "Món đồ thiết thực", "Một trải nghiệm cùng nhau", "Một bất ngờ nhỏ"] },
+    { question: "Khi có chuyện buồn, cậu mong được quan tâm thế nào?", options: ["Một cái ôm thật lâu", "Được lắng nghe tâm sự", "Cùng tìm cách giải quyết", "Có chút thời gian yên tĩnh bên nhau"] },
+    { question: "Điều hai đứa muốn cùng thực hiện tiếp theo là gì?", options: ["Một chuyến du lịch", "Học một kỹ năng chung", "Chụp một bộ ảnh kỷ niệm", "Hoàn thành một ước mơ nhỏ"] }
+  ]
+};
 let activeQuizPack = null;
+const defaultQuizQuestions = Object.fromEntries(Object.entries(quizPacks).map(([id, pack]) => [id, pack.questions.map((question, index) => ({ ...question, options: [...question.options], id: `${id}:${index}` }))]));
+let matchNames = ["Người thứ 1", "Người thứ 2"];
+window.appQuiz = Object.freeze({
+  packs: () => Object.fromEntries(Object.entries(quizPacks).map(([id, pack]) => [id, { title: pack.title, questions: pack.questions.map((question, index) => ({ ...question, id: question.id || `${id}:${index}`, options: [...question.options] })) }])),
+  defaults: () => JSON.parse(JSON.stringify(defaultQuizQuestions)),
+  apply(records = []) {
+    Object.entries(quizPacks).forEach(([id, pack]) => {
+      const overrides = new Map(records.filter(record => record.pack === id).map(record => [record.id, record]));
+      pack.questions = defaultQuizQuestions[id].map(question => overrides.get(question.id) || question)
+        .concat(records.filter(record => record.pack === id && record.id.startsWith("custom-")))
+        .filter(question => !question.deleted && (!window.appFeatureTools || window.appFeatureTools.validateQuestion(question, id === "compatibility")));
+    });
+    document.querySelectorAll("[data-quiz-pack]").forEach(button => { const count = quizPacks[button.dataset.quizPack].questions.length; button.disabled = !count; button.querySelector("[data-quiz-pack-count]").textContent = `${count} câu hỏi · Chơi ngay ↗`; });
+  },
+});
+let matchPlayer = 0;
+let matchAnswers = [[], []];
 let questions = [];
 let questionIndex = 0;
 let score = 0;
@@ -499,10 +659,17 @@ document.querySelectorAll("[data-quiz-pack]").forEach((button) => {
 });
 
 function startQuizPack(packId) {
+  if (!quizPacks[packId]?.questions.length) return;
   activeQuizPack = packId;
   questions = quizPacks[packId].questions;
+  matchNames = ["Người thứ 1", "Người thứ 2"];
   questionIndex = 0;
   score = 0;
+  matchPlayer = 0;
+  matchAnswers = [[], []];
+  document.getElementById("quiz-handoff").hidden = true;
+  document.getElementById("quiz-comparison").hidden = true;
+  document.getElementById("quiz-comparison").replaceChildren();
   document.getElementById("quiz-pack-picker").hidden = true;
   document.getElementById("quiz-result").hidden = true;
   document.getElementById("quiz-play").hidden = false;
@@ -515,6 +682,10 @@ document.querySelectorAll(".quiz-change-pack").forEach((button) => {
     document.getElementById("quiz-play").hidden = true;
     document.getElementById("quiz-result").hidden = true;
     document.getElementById("quiz-pack-picker").hidden = false;
+    document.getElementById("quiz-handoff").hidden = true;
+    document.getElementById("quiz-comparison").replaceChildren();
+    matchAnswers = [[], []];
+    optionsElement.replaceChildren();
     answered = true;
     nextButton.hidden = true;
     const selectedPack = document.querySelector(`[data-quiz-pack="${activeQuizPack}"]`);
@@ -524,11 +695,13 @@ document.querySelectorAll(".quiz-change-pack").forEach((button) => {
 });
 
 function renderQuestion() {
+  document.querySelector(".quiz-card")?.classList.remove?.("gift-opened");
   const current = questions[questionIndex];
   answered = false;
   document.getElementById("quiz-count").textContent = `Câu ${questionIndex + 1} / ${questions.length}`;
-  document.getElementById("quiz-score").textContent = `Đúng: ${score}`;
-  document.getElementById("quiz-progress").style.width = `${(questionIndex / questions.length) * 100}%`;
+  const matching = activeQuizPack === "compatibility";
+  document.getElementById("quiz-score").textContent = matching ? `${matchNames[matchPlayer]} · Lượt ${matchPlayer + 1} / 2` : `Đúng: ${score}`;
+  document.getElementById("quiz-progress").style.width = `${((matching ? matchPlayer * questions.length + questionIndex : questionIndex) / (questions.length * (matching ? 2 : 1))) * 100}%`;
   questionElement.textContent = current.question;
   feedbackElement.textContent = "";
   nextButton.hidden = true;
@@ -550,10 +723,28 @@ function selectAnswer(selected, selectedButton) {
   const current = questions[questionIndex];
   const buttons = [...optionsElement.querySelectorAll("button")];
   buttons.forEach((button) => { button.disabled = true; });
+  if (activeQuizPack === "compatibility") {
+    matchAnswers[matchPlayer][questionIndex] = selected;
+    selectedButton.classList.add("selected");
+    feedbackElement.textContent = "Đã ghi nhận lựa chọn. Cùng xem đáp án sau khi cả hai hoàn tất nhé.";
+    document.getElementById("quiz-progress").style.width = `${((matchPlayer * questions.length + questionIndex + 1) / (questions.length * 2)) * 100}%`;
+    nextButton.hidden = false;
+    nextButton.textContent = questionIndex < questions.length - 1 ? "Câu tiếp theo →" : matchPlayer === 0 ? "Chuyển lượt →" : "Xem độ ăn ý ♡";
+    return;
+  }
   if (selected === current.answer) {
     score += 1;
     selectedButton.classList.add("correct");
     feedbackElement.textContent = "Chính xác! Cậu nhớ giỏi quá ♡";
+    const giftCard = document.documentElement?.dataset?.uiTheme === "birthday" ? document.querySelector(".quiz-card") : null;
+    giftCard?.classList.add("gift-opened");
+    if (giftCard && typeof giftCard.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      giftCard.animate([
+        { transform: "translateY(0) rotate(0deg)", boxShadow: "0 0 0 0 rgb(225 179 77 / 0%)" },
+        { transform: "translateY(-5px) rotate(-1deg)", boxShadow: "0 0 0 8px rgb(225 179 77 / 20%)", offset: .45 },
+        { transform: "translateY(0) rotate(0deg)", boxShadow: "0 0 0 16px rgb(225 179 77 / 0%)" },
+      ], { duration: 500, easing: "ease-out" });
+    }
   } else {
     selectedButton.classList.add("incorrect");
     buttons[current.answer].classList.add("correct");
@@ -573,7 +764,21 @@ nextButton.addEventListener("click", () => {
     return;
   }
   document.getElementById("quiz-play").hidden = true;
+  if (activeQuizPack === "compatibility" && matchPlayer === 0) {
+    answered = false;
+    questionElement.textContent = "";
+    optionsElement.replaceChildren();
+    feedbackElement.textContent = "";
+    nextButton.hidden = true;
+    document.getElementById("quiz-handoff").hidden = false;
+    document.getElementById("quiz-handoff-title").focus({ preventScroll: true });
+    return;
+  }
   document.getElementById("quiz-result").hidden = false;
+  if (activeQuizPack === "compatibility") {
+    renderMatchResult();
+    return;
+  }
   document.getElementById("quiz-result-pack").textContent = `Kết quả · ${quizPacks[activeQuizPack].title}`;
   document.getElementById("result-title").textContent = `${score} / ${questions.length} câu đúng`;
   document.getElementById("result-message").textContent = score === questions.length
@@ -583,6 +788,41 @@ nextButton.addEventListener("click", () => {
       : "Không sao đâu, mình còn cả chặng đường dài để hiểu nhau hơn mà.";
   document.getElementById("result-title").focus({ preventScroll: true });
 });
+document.getElementById("quiz-second-start").addEventListener("click", () => {
+  if (activeQuizPack !== "compatibility" || matchPlayer !== 0 || questionIndex !== questions.length) return;
+  matchPlayer = 1;
+  questionIndex = 0;
+  document.getElementById("quiz-handoff").hidden = true;
+  document.getElementById("quiz-play").hidden = false;
+  renderQuestion();
+});
+
+function renderMatchResult() {
+  const matches = matchAnswers[0].filter((answer, index) => answer === matchAnswers[1][index]).length;
+  document.getElementById("quiz-result-pack").textContent = "Kết quả · Đo độ ăn ý";
+  document.getElementById("result-title").textContent = `${Math.round(matches / questions.length * 100)}% ăn ý`;
+  document.getElementById("result-message").textContent = `Hai đứa trùng lựa chọn ở ${matches} / ${questions.length} câu. Đây là trò chơi để khám phá nhau; mỗi khác biệt là một điều để cùng trò chuyện nhé ♡`;
+  const comparison = document.getElementById("quiz-comparison");
+  comparison.replaceChildren();
+  questions.forEach((question, index) => {
+    const row = document.createElement("article");
+    const heading = document.createElement("h4");
+    heading.textContent = `${index + 1}. ${question.question}`;
+    row.append(heading);
+    matchAnswers.forEach((answers, player) => {
+      const answer = document.createElement("p");
+      answer.textContent = `${matchNames[player]}: ${question.options[answers[index]]}`;
+      row.append(answer);
+    });
+    const status = document.createElement("span");
+    status.textContent = matchAnswers[0][index] === matchAnswers[1][index] ? "♡ Cùng lựa chọn" : "Hai lựa chọn khác nhau";
+    row.append(status);
+    comparison.append(row);
+  });
+  comparison.hidden = false;
+  document.getElementById("result-title").focus({ preventScroll: true });
+}
+
 document.getElementById("quiz-restart").addEventListener("click", () => {
   if (activeQuizPack) startQuizPack(activeQuizPack);
 });
@@ -697,15 +937,17 @@ wheelResetButton.addEventListener("click", () => {
 });
 
 function celebrateWheel() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const effectsLevel = document.documentElement?.dataset.effectsLevel;
+  if (effectsLevel === "off" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const colors = ["#e987a5", "#edbd58", "#8cbfae", "#a59adc", "#e8966c"];
   const fragment = document.createDocumentFragment();
-  for (let burst = 0; burst < 5; burst += 1) {
+  for (let burst = 0; burst < (effectsLevel === "light" ? 1 : 5); burst += 1) {
     const originX = [22, 78, 48, 15, 85][burst];
     const originY = [25, 20, 45, 65, 60][burst];
-    for (let spark = 0; spark < 22; spark += 1) {
+    const sparkCount = effectsLevel === "light" ? 10 : 22;
+    for (let spark = 0; spark < sparkCount; spark += 1) {
       const particle = document.createElement("i");
-      const angle = (spark / 22) * Math.PI * 2;
+      const angle = (spark / sparkCount) * Math.PI * 2;
       const distance = 55 + Math.random() * 85;
       particle.className = "wheel-spark";
       particle.style.left = `${originX}%`;
@@ -789,36 +1031,6 @@ try {
 createWheelEntries(savedWheelEntries);
 
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-const heartRain = document.createElement("div");
-heartRain.className = "heart-rain";
-heartRain.setAttribute("aria-hidden", "true");
-document.body.append(heartRain);
-let heartRainTimer;
-
-function createFallingHeart() {
-  const heart = document.createElement("span");
-  heart.className = "falling-heart";
-  heart.textContent = Math.random() < 0.75 ? "♡" : "♥";
-  heart.style.left = `${Math.random() * 100}%`;
-  heart.style.fontSize = `${14 + Math.random() * 14}px`;
-  heart.style.setProperty("--fall-duration", `${9 + Math.random() * 5}s`);
-  heart.style.setProperty("--heart-sway", `${Math.random() * 70 - 35}px`);
-  heart.style.setProperty("--heart-opacity", `${0.2 + Math.random() * 0.2}`);
-  heart.addEventListener("animationend", () => heart.remove(), { once: true });
-  heartRain.append(heart);
-}
-
-function updateHeartRain() {
-  window.clearInterval(heartRainTimer);
-  heartRain.replaceChildren();
-  if (motionPreference.matches) return;
-  createFallingHeart();
-  heartRainTimer = window.setInterval(createFallingHeart, 1600);
-}
-
-updateHeartRain();
-motionPreference.addEventListener("change", updateHeartRain);
-
 // ALBUM: mỗi box mở slideshow ảnh riêng, ảnh được chọn bằng data-album.
 const albumCategories = {
   outing: "Ảnh đi chơi",
@@ -852,8 +1064,6 @@ let albumPaused = motionPreference.matches;
 let albumPhotoReady = false;
 const albumImageLoads = new WeakMap();
 let albumPreloadTimer;
-let albumPreloadQueue = [];
-let albumPreloadWorkers = 0;
 
 function isAlbumImageReady(photo) {
   const cached = albumImageLoads.get(photo);
@@ -889,34 +1099,17 @@ function loadAlbumImage(photo) {
 }
 
 function preloadAlbumImages() {
-  if (!window.appCloud.isReady) return;
   window.clearTimeout(albumPreloadTimer);
+  if (!window.appCloud.isReady || !albumSlideshow.open || !albumPhotoReady || document.hidden) return;
+  const version = albumRenderVersion;
   albumPreloadTimer = window.setTimeout(() => {
-    const groups = Object.keys(albumCategories).map((album) =>
-      albumPhotos.filter((photo) => photo.dataset.album === album && !isAlbumImageReady(photo)));
-    albumPreloadQueue = [];
-    // Fetch the first photo of every album before the remaining photos.
-    for (let index = 0; groups.some((group) => index < group.length); index += 1) {
-      groups.forEach((group) => {
-        if (group[index]) albumPreloadQueue.push(group[index]);
-      });
+    if (version !== albumRenderVersion || !albumSlideshow.open || document.hidden || !window.appCloud.isReady) return;
+    // Only warm the next two photos after the current photo is ready.
+    for (let offset = 1; offset < Math.min(3, activeAlbumPhotos.length); offset++) {
+      const photo = activeAlbumPhotos[(albumPhotoIndex + offset) % activeAlbumPhotos.length];
+      if (!photo.isConnected || isAlbumImageReady(photo)) continue;
+      loadAlbumImage(photo).catch(error => console.warn("Album image preload failed", error));
     }
-    async function worker() {
-      albumPreloadWorkers += 1;
-      while (albumPreloadQueue.length && window.appCloud.isReady) {
-        const photo = albumPreloadQueue.shift();
-        if (!photo.isConnected) continue;
-        try {
-          await loadAlbumImage(photo);
-        } catch (error) {
-          // Opening the photo retries failed background requests.
-          console.warn("Album image preload failed", error);
-        }
-      }
-      albumPreloadWorkers -= 1;
-    }
-    // Limit concurrent downloads so album preloading leaves room for the page.
-    while (albumPreloadWorkers < 4 && albumPreloadQueue.length) worker();
   }, 0);
 }
 
@@ -925,11 +1118,12 @@ document.querySelectorAll(".album-box").forEach((box) => {
   box.addEventListener("click", () => {
     activeAlbum = album;
     activeAlbumPhotos = albumPhotos.filter((photo) => photo.dataset.album === activeAlbum);
-    albumPhotoIndex = 0;
+    albumPhotoIndex = window.appAlbumMotion?.prepare(box, activeAlbumPhotos) || 0;
     lastAlbumTrigger = box;
     albumSlideshowTitle.textContent = albumCategories[activeAlbum];
     renderAlbumPhoto();
     albumSlideshow.showModal();
+    window.appAlbumMotion?.opened();
     albumSlideshow.querySelector(".album-slideshow-close").focus();
     setAlbumPaused(motionPreference.matches);
   });
@@ -944,8 +1138,28 @@ function updateAlbumCounts() {
     box.setAttribute("aria-label", `Mở album ${albumCategories[album]}, ${label}`);
   });
 }
+window.appAlbum = Object.freeze({ open(album, id) {
+  const box = [...document.querySelectorAll(".album-box")].find(node => node.dataset.album === album);
+  const photos = albumPhotos.filter(photo => photo.dataset.album === album);
+  const index = photos.findIndex(photo => photo.dataset.cloudPhoto === id || photo.dataset.samplePhoto === id);
+  if (!box || index < 0) return false;
+  box.click(); if (albumPhotoIndex !== index) window.appAlbumMotion?.cancelOpening(); albumPhotoIndex = index; renderAlbumPhoto(); return true;
+} });
 
 updateAlbumCounts();
+
+document.addEventListener("app-text-change", () => {
+  document.querySelectorAll(".album-box").forEach(box => {
+    const title = box.querySelector(".album-box-title").textContent.trim();
+    if (title) albumCategories[box.dataset.album] = title;
+  });
+  updateAlbumCounts();
+  if (albumSlideshow.open) albumSlideshowTitle.textContent = albumCategories[activeAlbum];
+  document.querySelectorAll("[data-quiz-pack]").forEach(button => {
+    const title = button.querySelector("strong").textContent.trim();
+    if (title) quizPacks[button.dataset.quizPack].title = title;
+  });
+});
 
 async function transitionAlbumImage(url, alt, version) {
   const previousSource = albumSlideshowImage.getAttribute("src");
@@ -962,7 +1176,9 @@ async function transitionAlbumImage(url, alt, version) {
     if (version !== albumRenderVersion || !albumSlideshow.open || !activeAlbumPhotos.length) return;
     albumSlideshowImage.alt = alt;
     albumSlideshowImage.hidden = false;
-    if (!motionPreference.matches) {
+    if (window.appAlbumMotion?.isOpening()) {
+      await window.appAlbumMotion.reveal();
+    } else if (!motionPreference.matches) {
       albumImageMotion = albumSlideshowImage.animate(
         [{ opacity: shouldFade ? 0.4 : 0, scale: shouldFade ? "1" : ".96", translate: shouldFade ? `${albumSlideDirection * 20}px 0` : "0 0" },
           { opacity: 1, scale: "1", translate: "0 0" }],
@@ -1024,10 +1240,11 @@ function renderAlbumPhoto() {
     await albumTransition;
     if (version === albumRenderVersion && albumSlideshow.open) {
       albumPhotoReady = true;
+      preloadAlbumImages();
       scheduleAlbumAutoplay();
     }
   }).catch((error) => {
-    if (version === albumRenderVersion) showImageUploadStatus(`Không tải được ảnh: ${error.message}`);
+    if (version === albumRenderVersion) { window.appAlbumMotion?.cancelOpening(); showImageUploadStatus(`Không tải được ảnh: ${error.message}`); }
   });
   albumSlideshowCaption.textContent = photo.dataset.caption || image.alt;
   albumSlideshowCount.textContent = `${albumPhotoIndex + 1} / ${total}`;
@@ -1054,6 +1271,7 @@ function scheduleAlbumAutoplay() {
 }
 
 function changeAlbumPhoto(direction) {
+  window.appAlbumMotion?.cancelOpening();
   if (activeAlbumPhotos.length < 2) return;
   albumSlideDirection = direction;
   albumPhotoIndex = (albumPhotoIndex + direction + activeAlbumPhotos.length) % activeAlbumPhotos.length;
@@ -1063,7 +1281,13 @@ function changeAlbumPhoto(direction) {
 albumSlideshowPrevious.addEventListener("click", () => changeAlbumPhoto(-1));
 albumSlideshowNext.addEventListener("click", () => changeAlbumPhoto(1));
 albumSlideshowToggle.addEventListener("click", () => setAlbumPaused(!albumPaused));
-albumSlideshow.querySelector("#album-slideshow-close").addEventListener("click", () => albumSlideshow.close());
+function closeAlbumSlideshow() {
+  window.clearTimeout(albumAutoplayTimer);
+  window.clearTimeout(albumPreloadTimer);
+  if (!window.appAlbumMotion?.close(() => albumSlideshow.close())) albumSlideshow.close();
+}
+albumSlideshow.querySelector("#album-slideshow-close").addEventListener("click", closeAlbumSlideshow);
+albumSlideshow.addEventListener("cancel", event => { event.preventDefault(); closeAlbumSlideshow(); });
 albumSlideshow.addEventListener("close", () => {
   albumPhotoReady = false;
   albumRenderVersion += 1;
@@ -1073,10 +1297,11 @@ albumSlideshow.addEventListener("close", () => {
   albumSlideshowImage.hidden = true;
   albumSlideshowImage.removeAttribute("src");
   window.clearTimeout(albumAutoplayTimer);
+  window.clearTimeout(albumPreloadTimer);
   if (lastAlbumTrigger) lastAlbumTrigger.focus();
 });
 albumSlideshow.addEventListener("click", (event) => {
-  if (event.target === albumSlideshow) albumSlideshow.close();
+  if (event.target === albumSlideshow) closeAlbumSlideshow();
 });
 
 const albumSwipeStage = albumSlideshow.querySelector(".album-slideshow-stage");
@@ -1246,6 +1471,7 @@ async function displayUploadedSlot(slot, record) {
 }
 
 function renderSharedAlbum(album, records = []) {
+  records = [...records].filter(record => !record.deleted).sort((a, b) => (a.order || 0) - (b.order || 0));
   const existing = new Map([...document.querySelectorAll(`.album-photo[data-cloud-album="${album}"]`)]
     .map((photo) => [photo.dataset.cloudPhoto, photo]));
   const albumContainer = document.querySelector(".album-photos");
@@ -1269,15 +1495,14 @@ function renderSharedAlbum(album, records = []) {
     figure.dataset.cloudAlbum = album;
     figure.dataset.cloudPhoto = record.id;
     figure.dataset.cloudPath = record.path;
-    figure.dataset.caption = record.name;
-    image.alt = `Ảnh đã tải lên: ${record.name}`;
+    figure.dataset.caption = record.caption ?? record.name;
+    image.alt = record.caption || `Ảnh đã tải lên: ${record.name}`;
     albumContainer.append(figure);
   });
   existing.forEach((photo) => photo.remove());
 
   albumPhotos = [...document.querySelectorAll(".album-photo")];
   updateAlbumCounts();
-  preloadAlbumImages();
   if (albumSlideshow.open && activeAlbum === album) {
     activeAlbumPhotos = albumPhotos.filter((photo) => photo.dataset.album === album);
     albumPhotoIndex = Math.min(albumPhotoIndex, Math.max(0, activeAlbumPhotos.length - 1));
@@ -1338,6 +1563,9 @@ document.querySelectorAll("[data-image-upload]").forEach((input) => {
     input.disabled = true;
     const destination = input.dataset.imageUpload;
     const album = destination.startsWith("album:") ? destination.split(":")[1] : "";
+    if (album && window.appFeatureTools && files.some(file => window.appFeatureTools.duplicate(file, window.appCloud.get(`album:${album}`) || []))) {
+      if (!window.confirm("Có ảnh cùng tên và kích thước đã được tải lên. Bạn vẫn muốn tải tiếp?")) { input.disabled = false; return; }
+    }
     const uploaded = new Array(files.length);
     const errors = [];
     let nextIndex = 0;
@@ -1365,6 +1593,7 @@ document.querySelectorAll("[data-image-upload]").forEach((input) => {
             };
             if (album) {
               record.id = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+              record.fileSize = file.size; record.uploadedAt = new Date().toISOString();
             }
             await window.appCloud.uploadImage(record.path, prepared);
             uploaded[index] = record;
@@ -1383,6 +1612,7 @@ document.querySelectorAll("[data-image-upload]").forEach((input) => {
         showImageUploadStatus("Đang lưu ảnh vào kho dùng chung...", true);
         const key = album ? `album:${album}` : `image:${destination}`;
         const previous = window.appCloud.get(key);
+        if (album) { const highest = Math.max(-1, ...(previous || []).map(row => row.order || 0)); records.forEach((record, index) => { record.order = highest + index + 1; }); }
         const value = album ? [...(previous || []), ...records] : records[records.length - 1];
         let saved = false;
         try {
@@ -1445,13 +1675,9 @@ albumSlideshowDelete.addEventListener("click", async () => {
   const key = `album:${activeAlbum}`;
   const records = window.appCloud.get(key) || [];
   const deleted = records.find((record) => record.id === photo.dataset.cloudPhoto);
-  const saved = await window.appCloud.set(key, records.filter((record) => record.id !== photo.dataset.cloudPhoto));
+  const saved = await window.appCloud.set(key, records.map(record => record.id === photo.dataset.cloudPhoto ? { ...record, deleted: true, deletedAt: new Date().toISOString() } : record));
   if (!saved || !deleted) return;
-  try {
-    await window.appCloud.deleteImages([deleted.path]);
-  } catch (error) {
-    showImageUploadStatus(`Đã xóa ảnh khỏi album nhưng không dọn được tệp lưu trữ: ${error.message}`);
-  }
+  showImageUploadStatus("Đã đưa ảnh vào mục khôi phục trong Quản lý album.");
 });
 
 let legacyImagesMigrated = false;
@@ -1527,5 +1753,6 @@ window.addEventListener("app-cloud-ready", () => {
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refreshSharedImages();
+  else window.clearTimeout(albumPreloadTimer);
 });
 window.setInterval(refreshSharedImages, 50 * 60 * 1000);

@@ -2,15 +2,23 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbf5ef">
   <meta name="description" content="Một góc nhỏ lưu giữ những điều dễ thương của chúng mình.">
   <title>Chuyện của chúng mình ♡</title>
   <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://tigfiwohimjqkcuwcqay.supabase.co" crossorigin>
-  <script src="theme.js"></script>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="themes.css">
+  <script src="assets/js/management-core.js"></script>
+  <script src="assets/js/occasions.js"></script>
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/themes.css">
+  <link rel="stylesheet" href="assets/css/animations.css">
+  <link rel="stylesheet" href="assets/css/stories.css">
+  <link rel="stylesheet" href="assets/css/management.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&amp;family=Dancing+Script:wght@500;600&amp;family=Montserrat:wght@400;600&amp;display=swap">
 </head>
 <body>
   <section class="auth-gate" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -48,14 +56,18 @@
   <!-- THANH ĐIỀU HƯỚNG: sửa tên hoặc đường dẫn tới từng phần tại đây. -->
   <header class="topbar">
     <nav class="nav wrap" aria-label="Điều hướng chính">
-      <a class="brand" href="#home">chuyện của <span>chúng mình</span></a>
+      <a class="brand" href="#home"><span data-edit-text="text-nav-1">chuyện của </span><span data-edit-text="text-nav-2">chúng mình</span></a>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-menu" aria-label="Mở menu điều hướng">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="menu-line menu-line-top" d="M4 6h16"/><path class="menu-line menu-line-middle" d="M4 12h16"/><path class="menu-line menu-line-bottom" d="M4 18h16"/></svg>
+      </button>
+      <div class="topbar-menu" id="topbar-menu">
       <div class="nav-links">
-        <a href="#profiles"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/></svg>Profile</a>
-        <a href="#story"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h7"/></svg>Câu chuyện</a>
-        <a href="#album"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>Album</a>
-        <a href="#entertainment"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM4 11h16M8 7l2-4M14 7l2-4M8 15h.01M12 15h.01M16 15h.01"/></svg>Trải nghiệm</a>
-        <a href="#quiz"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12a3 3 0 0 1 3 3v7a2 2 0 0 1-2 2h-2l-3-3h-4l-3 3H5a2 2 0 0 1-2-2v-7a3 3 0 0 1 3-3zM8 11v4M6 13h4M16 12h.01M18 15h.01"/></svg>Minigame</a>
-        <a href="#dreams"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Ước mơ</a>
+        <a href="#profiles"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/></svg><span data-edit-text="text-nav-3">Profile</span></a>
+        <a href="#story"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h7"/></svg><span data-edit-text="text-nav-4">Câu chuyện</span></a>
+        <a href="#album"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><span data-edit-text="text-nav-5">Album</span></a>
+        <a href="#entertainment"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM4 11h16M8 7l2-4M14 7l2-4M8 15h.01M12 15h.01M16 15h.01"/></svg><span data-edit-text="text-nav-6">Trải nghiệm</span></a>
+        <a href="#quiz"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12a3 3 0 0 1 3 3v7a2 2 0 0 1-2 2h-2l-3-3h-4l-3 3H5a2 2 0 0 1-2-2v-7a3 3 0 0 1 3-3zM8 11v4M6 13h4M16 12h.01M18 15h.01"/></svg><span data-edit-text="text-nav-7">Minigame</span></a>
+        <a href="#dreams"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span data-edit-text="text-nav-8">Ước mơ</span></a>
       </div>
       <div class="nav-actions">
         <button class="notification-toggle" id="notification-toggle" type="button" aria-haspopup="dialog" aria-controls="notification-dialog" aria-label="Thông báo">
@@ -66,31 +78,55 @@
         <details class="theme-picker" id="theme-picker">
           <summary><span class="theme-current-swatch" aria-hidden="true"></span>Màu sắc</summary>
           <fieldset class="theme-options">
-            <legend class="sr-only">Chọn tone màu cho website</legend>
-            <label><input type="radio" name="site-theme" value="rose" checked><span class="theme-swatch theme-swatch-rose" aria-hidden="true"></span>Hồng kem</label>
-            <label><input type="radio" name="site-theme" value="sage"><span class="theme-swatch theme-swatch-sage" aria-hidden="true"></span>Xanh sage</label>
-            <label><input type="radio" name="site-theme" value="lavender"><span class="theme-swatch theme-swatch-lavender" aria-hidden="true"></span>Tím lavender</label>
-            <label><input type="radio" name="site-theme" value="ocean"><span class="theme-swatch theme-swatch-ocean" aria-hidden="true"></span>Xanh biển</label>
-            <label><input type="radio" name="site-theme" value="caramel"><span class="theme-swatch theme-swatch-caramel" aria-hidden="true"></span>Nâu caramel</label>
+            <legend class="sr-only">Chọn giao diện và hiệu ứng cho website</legend>
+            <div class="season-selector" role="group" aria-label="Chọn mùa">
+              <button id="theme-auto" class="season-auto" type="button" aria-pressed="true" title="Tự động đổi mùa theo tháng Việt Nam">Tự động theo mùa</button>
+              <label class="season-choice" title="Mùa xuân"><input class="sr-only" type="radio" name="site-theme" value="spring"><span class="season-icon" aria-hidden="true">🌸</span><span class="sr-only">Mùa xuân</span></label>
+              <label class="season-choice" title="Mùa hạ"><input class="sr-only" type="radio" name="site-theme" value="summer"><span class="season-icon" aria-hidden="true">☀️</span><span class="sr-only">Mùa hạ</span></label>
+              <label class="season-choice" title="Mùa thu"><input class="sr-only" type="radio" name="site-theme" value="autumn"><span class="season-icon" aria-hidden="true">🍁</span><span class="sr-only">Mùa thu</span></label>
+              <label class="season-choice" title="Mùa đông"><input class="sr-only" type="radio" name="site-theme" value="winter"><span class="season-icon" aria-hidden="true">❄️</span><span class="sr-only">Mùa đông</span></label>
+            </div>
+            <div class="season-selector day-night-selector" role="group" aria-label="Chọn ngày và đêm">
+                <button class="season-auto" id="theme-auto-day-night" type="button" aria-pressed="false" title="Tự động ngày/đêm theo giờ Việt Nam">Tự động ngày/đêm</button>
+                <label class="season-choice day-night-choice" title="Ban ngày · Nắng và mây"><input class="sr-only" type="radio" name="site-theme" value="day"><span class="season-icon" aria-hidden="true">☀️</span><span class="sr-only">Ban ngày · Nắng và mây</span></label>
+                <label class="season-choice day-night-choice" title="Ban đêm · Sao băng và điều ước"><input class="sr-only" type="radio" name="site-theme" value="night"><span class="season-icon" aria-hidden="true">🌙</span><span class="sr-only">Ban đêm · Sao băng và điều ước</span></label>
+            </div>
+            <div class="season-selector occasion-selector" role="group" aria-label="Chọn ngày đặc biệt">
+                <label class="season-choice occasion-choice" title="Sinh nhật Chiều · 22/06"><input class="sr-only" type="radio" name="site-theme" value="birthday-me"><span class="season-icon" aria-hidden="true">🎂</span><span class="sr-only" id="theme-birthday-me-label">Sinh nhật Chiều · 22/06</span></label>
+                <label class="season-choice occasion-choice" title="Sinh nhật Hải Hà · 07/03"><input class="sr-only" type="radio" name="site-theme" value="birthday-her"><span class="season-icon" aria-hidden="true">🎁</span><span class="sr-only" id="theme-birthday-her-label">Sinh nhật Hải Hà · 07/03</span></label>
+                <label class="season-choice occasion-choice" title="Kỷ niệm bên nhau · 17/01"><input class="sr-only" type="radio" name="site-theme" value="anniversary"><span class="season-icon" aria-hidden="true">💞</span><span class="sr-only" id="theme-anniversary-label">Kỷ niệm bên nhau · 17/01</span></label>
+                <label class="season-choice occasion-choice" title="Tết · Mùng 1 tháng Giêng"><input class="sr-only" type="radio" name="site-theme" value="tet"><span class="season-icon" aria-hidden="true">🏮</span><span class="sr-only">Tết · Mùng 1 tháng Giêng</span></label>
+            </div>
+            <div class="effects-preference" role="group" aria-labelledby="effects-preference-label">
+              <p id="effects-preference-label">Hiệu ứng trang trí</p>
+              <div class="effects-level-options">
+                <label><input type="radio" name="effects-level" value="off"><span>Tắt</span></label>
+                <label><input type="radio" name="effects-level" value="light"><span>Nhẹ</span></label>
+                <label><input type="radio" name="effects-level" value="full"><span>Đầy đủ</span></label>
+              </div>
+              <small id="effects-level-note" role="status" aria-live="polite"></small>
+            </div>
+            <p class="theme-occasion-note" id="theme-occasion-note" role="status" aria-live="polite"></p>
           </fieldset>
         </details>
         <button class="logout-button" id="logout-button" type="button" hidden>Đăng xuất</button>
+      </div>
       </div>
     </nav>
   </header>
 
   <nav class="mobile-nav" aria-label="Điều hướng trên điện thoại">
-    <a href="#home"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg>Trang chủ</a>
-    <a href="#story"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4M16 3v4M4 11h16"/></svg>Kỷ niệm</a>
-    <a href="#album"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1"/><path d="m21 15-5-5L5 20"/></svg>Album</a>
+    <a href="#home" data-nav-sections="home profiles" aria-current="location" class="is-current"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg><span data-edit-text="text-nav-9">Trang chủ</span></a>
+    <a href="#story" data-nav-sections="story album"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4M16 3v4M4 11h16"/></svg><span data-edit-text="text-nav-10">Kỷ niệm</span></a>
+    <a href="#dreams" data-nav-sections="dreams"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span data-edit-text="text-nav-11">Ước mơ</span></a>
     <details class="mobile-more" id="mobile-more">
-      <summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Khác</summary>
+      <summary data-nav-sections="entertainment quiz"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6z"/></svg><span data-edit-text="text-nav-12">Khám phá</span></summary>
       <div class="mobile-more-links">
         <p>Còn nhiều điều dễ thương ♡</p>
-        <a href="#profiles">Hai mảnh ghép</a>
-        <a href="#entertainment">Trải nghiệm</a>
-        <a href="#quiz">Minigame</a>
-        <a href="#dreams">Ước mơ</a>
+        <a href="#profiles"><span data-edit-text="text-nav-13">Hai mảnh ghép</span></a>
+        <a href="#entertainment"><span data-edit-text="text-nav-14">Trải nghiệm</span></a>
+        <a href="#quiz"><span data-edit-text="text-nav-15">Minigame</span></a>
+        <a href="#album"><span data-edit-text="text-nav-16">Album ảnh</span></a>
       </div>
     </details>
   </nav>
@@ -117,24 +153,50 @@
     <section class="hero wrap" id="home">
       <div class="hero-grid">
         <div>
-          <span class="eyebrow">một góc nhỏ của hai ta</span>
-          <h1>Thế giới của<br><em>chúng mình.</em></h1>
-          <p class="hero-copy">Có những ngày bình thường bỗng hóa thật đặc biệt, chỉ vì mình đã ở cạnh nhau. Đây là nơi cất giữ một chút dịu dàng ấy.</p>
+          <span class="eyebrow" data-edit-text="text-home-1">một góc nhỏ của hai ta</span>
+          <h1><span data-edit-text="text-home-2">Thế giới của</span><br><em data-edit-text="text-home-3">chúng mình.</em></h1>
+          <p class="hero-copy" data-edit-text="text-home-4" data-edit-multiline="true">Có những ngày bình thường bỗng hóa thật đặc biệt, chỉ vì mình đã ở cạnh nhau. Đây là nơi cất giữ một chút dịu dàng ấy.</p>
           <div class="hero-actions">
-            <a class="text-link" href="#album">Xem album <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#album"><span data-edit-text="text-home-5">Xem album </span><span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <div class="hero-photo">
           <img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1000&q=85" alt="Một cặp đôi đang nắm tay nhau" fetchpriority="high" decoding="async">
           <label class="image-upload">Chọn ảnh bìa<input type="file" accept="image/*" data-image-upload="hero"></label>
           <button class="image-remove" type="button" data-image-remove="hero" hidden>Xóa ảnh bìa</button>
-          <div class="photo-note">“Điều mình thích nhất là được cùng cậu đi qua những ngày bình thường.”</div>
+          <div class="photo-note" data-edit-text="text-home-6" data-edit-multiline="true">“Điều mình thích nhất là được cùng cậu đi qua những ngày bình thường.”</div>
         </div>
       </div>
+      <section class="occasion-card" id="occasion-card" aria-labelledby="occasion-title" hidden>
+        <p class="eyebrow" id="occasion-eyebrow"></p>
+        <h2 id="occasion-title"></h2>
+        <p id="occasion-message" class="occasion-message"></p>
+        <div class="birthday-surprise" id="birthday-surprise" hidden>
+          <p class="birthday-ribbon" id="birthday-ribbon" aria-hidden="true"></p>
+          <div class="birthday-cake" id="birthday-cake" role="group" aria-label="Bánh sinh nhật với ba ngọn nến đang cháy">
+            <div class="cake-candles" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="cake-icing" aria-hidden="true"></div><div class="cake-body"></div><div class="cake-plate" aria-hidden="true"></div>
+          </div>
+          <button class="button" id="blow-candles" type="button">Ước và thổi nến</button>
+          <p id="birthday-wish" role="status" aria-live="polite"></p>
+        </div>
+        <div id="tet-surprise" class="tet-surprise" hidden>
+          <div class="tet-couplets" aria-hidden="true"><span>Xuân sang hạnh phúc</span><span>Năm mới bên nhau</span></div>
+          <form id="tet-wish-form" class="tet-wish-form">
+            <label for="tet-wish-input">Lời chúc năm mới dành cho người thương</label>
+            <textarea id="tet-wish-input" rows="3" maxlength="600" required placeholder="Năm mới, mình mong hai đứa…"></textarea>
+            <button class="button" type="submit">Hiện lời chúc</button>
+            <small>Lời chúc chỉ hiển thị trong lần mở trang này.</small>
+          </form>
+          <p id="tet-wish-preview" class="tet-wish-preview" role="status" aria-live="polite" hidden></p>
+        </div>
+      </section>
       <!-- BỘ ĐẾM THỜI GIAN: số năm và ngày được cập nhật bằng script.js. -->
       <div class="counter-band" aria-label="Thời gian bên nhau">
+        <div class="counter-art" aria-hidden="true"><span id="counter-emblem"></span></div>
+        <p class="anniversary-counter-message" id="anniversary-counter-message" hidden></p>
         <div class="counter">
-          <div class="counter-intro">Và mình đã bên nhau được…</div>
+          <div class="counter-intro" data-edit-text="text-home-7">Và mình đã bên nhau được…</div>
           <div class="counter-values" aria-live="polite">
             <div class="counter-item"><strong id="years">0</strong><span>năm</span></div>
             <div class="counter-item"><strong id="days">0</strong><span>ngày</span></div>
@@ -148,9 +210,9 @@
     <!-- PROFILE: thay thông tin trong ngoặc vuông và dùng nút bên dưới ảnh để tải ảnh cá nhân. -->
     <section class="content-section wrap" id="profiles" aria-labelledby="profiles-title">
       <div class="section-heading">
-        <span class="eyebrow">hai người, một câu chuyện</span>
-        <h2 id="profiles-title">Hai mảnh ghép của chúng mình</h2>
-        <p>Một chút về mình, một chút về cậu và những điều làm nên hai đứa.</p>
+        <span class="eyebrow" data-edit-text="text-profiles-1">hai người, một câu chuyện</span>
+        <h2 id="profiles-title" data-edit-text="text-profiles-2">Hai mảnh ghép của chúng mình</h2>
+        <p data-edit-text="text-profiles-3" data-edit-multiline="true">Một chút về mình, một chút về cậu và những điều làm nên hai đứa.</p>
       </div>
       <div class="profile-grid">
         <article class="profile-card" aria-labelledby="my-profile-name">
@@ -160,21 +222,21 @@
             </div>
             <label class="image-upload">Chọn ảnh cá nhân<input type="file" accept="image/*" data-image-upload="profile:me"></label>
             <button class="image-remove" type="button" data-image-remove="profile:me" hidden>Xóa ảnh</button>
-            <p class="profile-label">mảnh ghép thứ nhất</p>
-            <h3 id="my-profile-name">Võ Hoài Chiều</h3>
+            <p class="profile-label" data-edit-text="text-profiles-4" data-edit-multiline="true">mảnh ghép thứ nhất</p>
+            <h3 id="my-profile-name" data-edit-text="text-profiles-5">Võ Hoài Chiều</h3>
           </div>
           <dl class="profile-details">
-            <div><dt>Ngày sinh</dt><dd>22-06-2006</dd></div>
-            <div><dt>Quê quán</dt><dd>Quảng Trị</dd></div>
-            <div><dt>Trường đại học</dt><dd>Trường Đại Học Công Nghệ Thông Tin, ĐHQG-TP.HCM</dd></div>
+            <div><dt data-edit-text="text-profiles-6">Ngày sinh</dt><dd data-edit-text="text-profiles-7" data-edit-multiline="true">22-06-2006</dd></div>
+            <div><dt data-edit-text="text-profiles-8">Quê quán</dt><dd data-edit-text="text-profiles-9" data-edit-multiline="true">Quảng Trị</dd></div>
+            <div><dt data-edit-text="text-profiles-10">Trường đại học</dt><dd data-edit-text="text-profiles-11" data-edit-multiline="true">Trường Đại Học Công Nghệ Thông Tin, ĐHQG-TP.HCM</dd></div>
           </dl>
           <div class="profile-interests">
-            <h4>Sở thích cá nhân</h4>
-            <ul class="profile-tags"><li>Đá bóng</li><li>Chơi game</li><li>Hát</li></ul>
+            <h4 data-edit-text="text-profiles-12">Sở thích cá nhân</h4>
+            <ul class="profile-tags"><li data-edit-text="text-profiles-13">Đá bóng</li><li data-edit-text="text-profiles-14">Chơi game</li><li data-edit-text="text-profiles-15">Hát</li></ul>
           </div>
           <div class="profile-traits">
-            <h4>Các đặc điểm nổi bật</h4>
-            <p></p>
+            <h4 data-edit-text="text-profiles-16">Các đặc điểm nổi bật</h4>
+            <p data-edit-text="text-profiles-17" data-edit-multiline="true"></p>
           </div>
         </article>
         <article class="profile-card" aria-labelledby="her-profile-name">
@@ -184,21 +246,21 @@
             </div>
             <label class="image-upload">Chọn ảnh cá nhân<input type="file" accept="image/*" data-image-upload="profile:her"></label>
             <button class="image-remove" type="button" data-image-remove="profile:her" hidden>Xóa ảnh</button>
-            <p class="profile-label">mảnh ghép thứ hai</p>
-            <h3 id="her-profile-name">Nguyễn Thị Hải Hà</h3>
+            <p class="profile-label" data-edit-text="text-profiles-18" data-edit-multiline="true">mảnh ghép thứ hai</p>
+            <h3 id="her-profile-name" data-edit-text="text-profiles-19">Nguyễn Thị Hải Hà</h3>
           </div>
           <dl class="profile-details">
-            <div><dt>Ngày sinh</dt><dd>07-03-2006</dd></div>
-            <div><dt>Quê quán</dt><dd>Quảng Trị</dd></div>
-            <div><dt>Trường đại học</dt><dd>Trường Đại Học Ngân Hàng</dd></div>
+            <div><dt data-edit-text="text-profiles-20">Ngày sinh</dt><dd data-edit-text="text-profiles-21" data-edit-multiline="true">07-03-2006</dd></div>
+            <div><dt data-edit-text="text-profiles-22">Quê quán</dt><dd data-edit-text="text-profiles-23" data-edit-multiline="true">Quảng Trị</dd></div>
+            <div><dt data-edit-text="text-profiles-24">Trường đại học</dt><dd data-edit-text="text-profiles-25" data-edit-multiline="true">Trường Đại Học Ngân Hàng</dd></div>
           </dl>
           <div class="profile-interests">
-            <h4>Sở thích cá nhân</h4>
-            <ul class="profile-tags"><li>[Sở thích 1]</li><li>[Sở thích 2]</li><li>[Sở thích 3]</li></ul>
+            <h4 data-edit-text="text-profiles-26">Sở thích cá nhân</h4>
+            <ul class="profile-tags"><li data-edit-text="text-profiles-27">[Sở thích 1]</li><li data-edit-text="text-profiles-28">[Sở thích 2]</li><li data-edit-text="text-profiles-29">[Sở thích 3]</li></ul>
           </div>
           <div class="profile-traits">
-            <h4>Các đặc điểm nổi bật</h4>
-            <p>[Những nét tính cách, tài lẻ hoặc điểm đặc biệt của cô ấy.]</p>
+            <h4 data-edit-text="text-profiles-30">Các đặc điểm nổi bật</h4>
+            <p data-edit-text="text-profiles-31" data-edit-multiline="true">[Những nét tính cách, tài lẻ hoặc điểm đặc biệt của cô ấy.]</p>
           </div>
         </article>
       </div>
@@ -207,10 +269,15 @@
     <!-- CÂU CHUYỆN: mỗi .moment là một cột mốc; dùng nút bên dưới để tải ảnh từ thiết bị. -->
     <section class="content-section wrap" id="story">
       <div class="section-heading">
-        <span class="eyebrow">những trang đầu tiên</span>
-        <h2>Câu chuyện của chúng mình</h2>
-        <p>Thay nội dung trong [ngoặc vuông] bằng khoảng thời gian, tiêu đề và câu chuyện của bạn. Chọn một câu chuyện để mở trang sách kỷ niệm.</p>
+        <span class="eyebrow" data-edit-text="text-story-1">những trang đầu tiên</span>
+        <h2 data-edit-text="text-story-2">Câu chuyện của chúng mình</h2>
+        <p data-edit-text="text-story-3" data-edit-multiline="true">Thay nội dung trong [ngoặc vuông] bằng khoảng thời gian, tiêu đề và câu chuyện của bạn. Chọn một câu chuyện để mở trang sách kỷ niệm.</p>
       </div>
+      <div class="story-edit-tools">
+        <button class="button" id="story-add" type="button">+ Thêm câu chuyện</button>
+      </div>
+      <p id="story-status" class="story-status" role="status" aria-live="polite"></p>
+      <p id="story-empty" hidden>Chưa có câu chuyện nào. Bật Chỉnh sửa để viết kỷ niệm đầu tiên nhé.</p>
       <div class="timeline">
         <article class="moment">
           <div class="moment-card">
@@ -218,10 +285,10 @@
             <div class="moment-copy">
               <label class="image-upload">Chọn ảnh kỷ niệm<input type="file" accept="image/*" data-image-upload="story:1"></label>
               <button class="image-remove" type="button" data-image-remove="story:1" hidden>Xóa ảnh</button>
-              <p class="moment-period">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
-              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book">[Nhập tiêu đề câu chuyện]</button></h3>
-              <p class="moment-hint">Chạm để mở trang sách ♡</p>
-              <div class="moment-detail" id="story-detail-1" hidden>[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
+              <p class="moment-period" data-edit-text="text-story-4" data-edit-multiline="true">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
+              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book"><span data-edit-text="text-story-5">[Nhập tiêu đề câu chuyện]</span></button></h3>
+              <p class="moment-hint" data-edit-text="text-story-6" data-edit-multiline="true">Chạm để mở trang sách ♡</p>
+              <div class="moment-detail" id="story-detail-1" hidden data-edit-text="text-story-7" data-edit-multiline="true">[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
             </div>
           </div><span class="moment-dot" aria-hidden="true"></span><span class="moment-spacer"></span>
         </article>
@@ -232,10 +299,10 @@
             <div class="moment-copy">
               <label class="image-upload">Chọn ảnh kỷ niệm<input type="file" accept="image/*" data-image-upload="story:2"></label>
               <button class="image-remove" type="button" data-image-remove="story:2" hidden>Xóa ảnh</button>
-              <p class="moment-period">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
-              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book">[Nhập tiêu đề câu chuyện]</button></h3>
-              <p class="moment-hint">Chạm để mở trang sách ♡</p>
-              <div class="moment-detail" id="story-detail-2" hidden>[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
+              <p class="moment-period" data-edit-text="text-story-8" data-edit-multiline="true">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
+              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book"><span data-edit-text="text-story-9">[Nhập tiêu đề câu chuyện]</span></button></h3>
+              <p class="moment-hint" data-edit-text="text-story-10" data-edit-multiline="true">Chạm để mở trang sách ♡</p>
+              <div class="moment-detail" id="story-detail-2" hidden data-edit-text="text-story-11" data-edit-multiline="true">[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
             </div>
           </div>
         </article>
@@ -245,10 +312,10 @@
             <div class="moment-copy">
               <label class="image-upload">Chọn ảnh kỷ niệm<input type="file" accept="image/*" data-image-upload="story:3"></label>
               <button class="image-remove" type="button" data-image-remove="story:3" hidden>Xóa ảnh</button>
-              <p class="moment-period">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
-              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book">[Nhập tiêu đề câu chuyện]</button></h3>
-              <p class="moment-hint">Chạm để mở trang sách ♡</p>
-              <div class="moment-detail" id="story-detail-3" hidden>[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
+              <p class="moment-period" data-edit-text="text-story-12" data-edit-multiline="true">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
+              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book"><span data-edit-text="text-story-13">[Nhập tiêu đề câu chuyện]</span></button></h3>
+              <p class="moment-hint" data-edit-text="text-story-14" data-edit-multiline="true">Chạm để mở trang sách ♡</p>
+              <div class="moment-detail" id="story-detail-3" hidden data-edit-text="text-story-15" data-edit-multiline="true">[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
             </div>
           </div><span class="moment-dot" aria-hidden="true"></span><span class="moment-spacer"></span>
         </article>
@@ -259,26 +326,52 @@
             <div class="moment-copy">
               <label class="image-upload">Chọn ảnh kỷ niệm<input type="file" accept="image/*" data-image-upload="story:4"></label>
               <button class="image-remove" type="button" data-image-remove="story:4" hidden>Xóa ảnh</button>
-              <p class="moment-period">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
-              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book">[Nhập tiêu đề câu chuyện]</button></h3>
-              <p class="moment-hint">Chạm để mở trang sách ♡</p>
-              <div class="moment-detail" id="story-detail-4" hidden>[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
+              <p class="moment-period" data-edit-text="text-story-16" data-edit-multiline="true">[Khoảng thời gian: nhập ngày/tháng/năm hoặc khoảng ngày]</p>
+              <h3><button class="moment-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="story-book"><span data-edit-text="text-story-17">[Nhập tiêu đề câu chuyện]</span></button></h3>
+              <p class="moment-hint" data-edit-text="text-story-18" data-edit-multiline="true">Chạm để mở trang sách ♡</p>
+              <div class="moment-detail" id="story-detail-4" hidden data-edit-text="text-story-19" data-edit-multiline="true">[Nhập nội dung câu chuyện chi tiết ở đây.]</div>
             </div>
           </div>
         </article>
       </div>
     </section>
 
+    <dialog class="story-form-dialog" id="story-create-dialog" aria-labelledby="story-create-title">
+      <button class="story-dialog-close" id="story-create-close" type="button" aria-label="Đóng ô thêm câu chuyện">×</button>
+      <h2 id="story-create-title">Thêm câu chuyện của hai đứa</h2>
+      <form id="story-create-form">
+        <label for="story-period-input">Thời gian</label>
+        <input id="story-period-input" type="text" maxlength="120" placeholder="Ví dụ: 17/01/2023 hoặc Mùa hè năm ấy">
+        <label for="story-title-input">Tiêu đề</label>
+        <input id="story-title-input" type="text" maxlength="180" required>
+        <label for="story-content-input">Nội dung câu chuyện</label>
+        <textarea id="story-content-input" rows="6" maxlength="6000" required></textarea>
+        <label for="story-image-input">Ảnh kỷ niệm (không bắt buộc, tối đa 20 MB)</label>
+        <input id="story-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+        <button class="button" id="story-create-save" type="submit">Lưu câu chuyện ♡</button>
+      </form>
+      <p id="story-create-status" role="status" aria-live="polite"></p>
+    </dialog>
+    <dialog class="story-form-dialog" id="story-delete-dialog" aria-labelledby="story-delete-title">
+      <h2 id="story-delete-title">Xóa câu chuyện này?</h2>
+      <p id="story-delete-name"></p>
+      <p>Các câu chuyện khác vẫn được giữ nguyên.</p>
+      <div class="story-delete-actions">
+        <button class="button" id="story-delete-confirm" type="button">Xóa câu chuyện</button>
+        <button class="quiz-change-pack" id="story-delete-cancel" type="button">Giữ lại</button>
+      </div>
+      <p id="story-delete-status" role="status" aria-live="polite"></p>
+    </dialog>
     <dialog class="story-book" id="story-book" aria-labelledby="story-book-title">
       <div class="story-book-spread">
         <div class="story-book-left">
           <img id="story-book-image" alt="" loading="eager" decoding="async">
-          <span class="story-book-caption" aria-hidden="true">một kỷ niệm của chúng mình ♡</span>
+          <span class="story-book-caption" aria-hidden="true" data-edit-text="text-page-1">một kỷ niệm của chúng mình ♡</span>
         </div>
         <article class="story-book-right">
           <button class="story-book-close" type="button" aria-label="Đóng trang sách">×</button>
           <p class="story-book-period" id="story-book-period"></p>
-          <h2 id="story-book-title"></h2>
+          <h2 id="story-book-title" tabindex="-1"></h2>
           <div class="story-book-content" id="story-book-content"></div>
           <span class="story-book-end" aria-hidden="true">♡</span>
         </article>
@@ -291,27 +384,27 @@
     <section class="content-section album-section" id="album">
       <div class="wrap">
         <div class="section-heading">
-          <span class="eyebrow">mở lại những khoảnh khắc</span>
-          <h2>Album nhỏ xinh</h2>
-          <p>Chọn album để xem lại kỷ niệm.</p>
+          <span class="eyebrow" data-edit-text="text-album-1">mở lại những khoảnh khắc</span>
+          <h2 data-edit-text="text-album-2">Album nhỏ xinh</h2>
+          <p data-edit-text="text-album-3" data-edit-multiline="true">Chọn album để xem lại kỷ niệm.</p>
         </div>
         <div class="album-box-grid">
           <button class="album-box" type="button" data-album="outing" aria-label="Mở album Ảnh đi chơi">
             <span class="album-box-icon" aria-hidden="true">✿</span>
-            <span class="album-box-title">Ảnh đi chơi</span>
-            <span class="album-box-note">Đi chơi · hẹn hò</span>
+            <span class="album-box-title" data-edit-text="text-album-4">Ảnh đi chơi</span>
+            <span class="album-box-note" data-edit-text="text-album-5">Đi chơi · hẹn hò</span>
             <span class="album-box-count" data-album-count="outing">Chưa có ảnh</span>
           </button>
           <button class="album-box" type="button" data-album="cute" aria-label="Mở album Ảnh cute">
             <span class="album-box-icon" aria-hidden="true">♡</span>
-            <span class="album-box-title">Ảnh cute</span>
-            <span class="album-box-note">Khoảnh khắc đáng yêu</span>
+            <span class="album-box-title" data-edit-text="text-album-6">Ảnh cute</span>
+            <span class="album-box-note" data-edit-text="text-album-7">Khoảnh khắc đáng yêu</span>
             <span class="album-box-count" data-album-count="cute">Chưa có ảnh</span>
           </button>
           <button class="album-box" type="button" data-album="funny" aria-label="Mở album Ảnh dìm">
             <span class="album-box-icon" aria-hidden="true">☺</span>
-            <span class="album-box-title">Ảnh dìm</span>
-            <span class="album-box-note">Góc vui nhộn</span>
+            <span class="album-box-title" data-edit-text="text-album-8">Ảnh dìm</span>
+            <span class="album-box-note" data-edit-text="text-album-9">Góc vui nhộn</span>
             <span class="album-box-count" data-album-count="funny">Chưa có ảnh</span>
           </button>
         </div>
@@ -341,7 +434,7 @@
             <img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1000&q=85" alt="Hai người nắm tay nhau" loading="lazy" decoding="async">
           </figure>
         </div>
-        <p class="album-footnote">Ảnh và dữ liệu được đồng bộ để cả hai cùng xem và cập nhật ♡</p>
+        <p class="album-footnote" data-edit-text="text-album-10" data-edit-multiline="true">Ảnh và dữ liệu được đồng bộ để cả hai cùng xem và cập nhật ♡</p>
       </div>
     </section>
 
@@ -356,13 +449,13 @@
     <section class="content-section entertainment-section" id="entertainment">
       <div class="wrap">
         <div class="section-heading">
-          <span class="eyebrow">một vài điều dễ thương</span>
-          <h2>Trải nghiệm</h2>
-          <p>Một góc nhỏ để lưu lại những bộ phim, bài hát, món ăn và hoạt động yêu thích của chúng mình, kèm điểm đánh giá trên thang 10.</p>
+          <span class="eyebrow" data-edit-text="text-entertainment-1">một vài điều dễ thương</span>
+          <h2 data-edit-text="text-entertainment-2">Trải nghiệm</h2>
+          <p data-edit-text="text-entertainment-3" data-edit-multiline="true">Một góc nhỏ để lưu lại những bộ phim, bài hát, món ăn và hoạt động yêu thích của chúng mình, kèm điểm đánh giá trên thang 10.</p>
         </div>
         <div class="entertainment-grid">
           <article class="entertainment-card" data-entertainment="movies" data-item-label="Tên phim">
-            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">▶</span>Phim đã từng xem</h3>
+            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">▶</span><span data-edit-text="text-entertainment-4">Phim đã từng xem</span></h3>
             <form class="entertainment-form">
               <label class="sr-only" for="movie-name">Tên phim</label>
               <input id="movie-name" name="name" class="entertainment-name-input" type="text" maxlength="160" placeholder="Nhập tên phim..." required>
@@ -373,7 +466,7 @@
             <ul aria-label="Danh sách phim"></ul>
           </article>
           <article class="entertainment-card" data-entertainment="songs" data-item-label="Tên bài hát">
-            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">♫</span>Những bài hát yêu thích</h3>
+            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">♫</span><span data-edit-text="text-entertainment-5">Những bài hát yêu thích</span></h3>
             <form class="entertainment-form">
               <label class="sr-only" for="song-name">Tên bài hát</label>
               <input id="song-name" name="name" class="entertainment-name-input" type="text" maxlength="160" placeholder="Nhập tên bài hát..." required>
@@ -384,7 +477,7 @@
             <ul aria-label="Danh sách bài hát"></ul>
           </article>
           <article class="entertainment-card" data-entertainment="foods" data-item-label="Tên món ăn">
-            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">♨</span>Món ăn yêu thích</h3>
+            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">♨</span><span data-edit-text="text-entertainment-6">Món ăn yêu thích</span></h3>
             <form class="entertainment-form">
               <label class="sr-only" for="food-name">Tên món ăn</label>
               <input id="food-name" name="name" class="entertainment-name-input" type="text" maxlength="160" placeholder="Nhập tên món ăn..." required>
@@ -395,7 +488,7 @@
             <ul aria-label="Danh sách món ăn"></ul>
           </article>
           <article class="entertainment-card" data-entertainment="sports" data-item-label="Tên hoạt động yêu thích">
-            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">✿</span>Hoạt động yêu thích</h3>
+            <h3 class="entertainment-title"><span class="entertainment-icon" aria-hidden="true">✿</span><span data-edit-text="text-entertainment-7">Hoạt động yêu thích</span></h3>
             <form class="entertainment-form">
               <label class="sr-only" for="sport-name">Tên hoạt động yêu thích</label>
               <input id="sport-name" name="name" class="entertainment-name-input" type="text" maxlength="160" placeholder="Nhập hoạt động yêu thích..." required>
@@ -412,14 +505,14 @@
     <!-- MINIGAME: vòng quay cho phép nhập các lựa chọn; trò hỏi đáp vẫn được giữ bên dưới. -->
     <section class="content-section wrap" id="quiz">
       <div class="section-heading">
-        <span class="eyebrow">một chút vui vui</span>
-        <h2>Vòng quay may mắn</h2>
-        <p>Nhập nội dung vào từng ô rồi để vòng quay chọn ngẫu nhiên nhé.</p>
+        <span class="eyebrow" data-edit-text="text-quiz-1">một chút vui vui</span>
+        <h2 data-edit-text="text-quiz-2">Vòng quay may mắn</h2>
+        <p data-edit-text="text-quiz-3" data-edit-multiline="true">Nhập nội dung vào từng ô rồi để vòng quay chọn ngẫu nhiên nhé.</p>
       </div>
       <div class="wheel-card">
         <div class="wheel-setup">
-          <h3>Hôm nay mình chọn gì?</h3>
-          <p class="wheel-intro">Một buổi hẹn, một món ngon hay một điều bất ngờ — để may mắn quyết định nhé.</p>
+          <h3 data-edit-text="text-quiz-4">Hôm nay mình chọn gì?</h3>
+          <p class="wheel-intro" data-edit-text="text-quiz-5" data-edit-multiline="true">Một buổi hẹn, một món ngon hay một điều bất ngờ — để may mắn quyết định nhé.</p>
           <label for="wheel-count">Số lựa chọn</label>
           <select class="wheel-count-control" id="wheel-count">
             <option value="2">2</option>
@@ -434,7 +527,7 @@
           </select>
           <div class="wheel-entries" id="wheel-entries"></div>
           <button class="wheel-reset" id="wheel-reset" type="button">Làm mới</button>
-          <p class="wheel-help" id="wheel-help">Mỗi ô là một lựa chọn. Điền đủ nội dung để bắt đầu; mỗi ô có cơ hội như nhau.</p>
+          <p class="wheel-help" id="wheel-help" data-edit-text="text-quiz-6" data-edit-multiline="true">Mỗi ô là một lựa chọn. Điền đủ nội dung để bắt đầu; mỗi ô có cơ hội như nhau.</p>
           <p class="wheel-help" id="wheel-storage-status" role="status">Các lựa chọn được tự động lưu trên trình duyệt này.</p>
         </div>
         <div class="wheel-play">
@@ -449,27 +542,39 @@
         <div class="wheel-fireworks" id="wheel-fireworks" aria-hidden="true"></div>
       </div>
       <div class="section-heading quiz-heading">
-        <span class="eyebrow">thử thách trí nhớ</span>
-        <h2>Ai hiểu nhau hơn?</h2>
-        <p>Chọn một gói câu hỏi để thử xem mình hiểu nhau đến đâu nhé.</p>
+        <span class="eyebrow" data-edit-text="text-quiz-8">thử thách trí nhớ</span>
+        <h2 data-edit-text="text-quiz-9">Ai hiểu nhau hơn?</h2>
+        <p data-edit-text="text-quiz-10" data-edit-multiline="true">Chọn một gói câu hỏi để thử xem mình hiểu nhau đến đâu nhé.</p>
       </div>
       <div class="quiz-card">
         <div id="quiz-pack-picker">
-          <h3 class="quiz-picker-title" tabindex="-1">Hôm nay mình khám phá điều gì?</h3>
+          <h3 class="quiz-picker-title" tabindex="-1" data-edit-text="text-quiz-11">Hôm nay mình khám phá điều gì?</h3>
           <div class="quiz-pack-grid">
             <button class="quiz-pack" type="button" data-quiz-pack="personal">
               <span class="quiz-pack-symbol" aria-hidden="true">♡</span>
-              <strong>Cá nhân</strong>
-              <span>Ngày sinh, quê quán và những điều về hai đứa.</span>
+              <strong data-edit-text="text-quiz-12">Cá nhân</strong>
+              <span data-edit-text="text-quiz-13">Ngày sinh, quê quán và những điều về hai đứa.</span>
               <small data-quiz-pack-count="personal"></small>
             </button>
             <button class="quiz-pack" type="button" data-quiz-pack="interests">
               <span class="quiz-pack-symbol" aria-hidden="true">✿</span>
-              <strong>Sở thích</strong>
-              <span>Những hoạt động yêu thích, từ thể thao đến giải trí.</span>
+              <strong data-edit-text="text-quiz-14">Sở thích</strong>
+              <span data-edit-text="text-quiz-15">Những hoạt động yêu thích, từ thể thao đến giải trí.</span>
               <small data-quiz-pack-count="interests"></small>
             </button>
+            <button class="quiz-pack quiz-pack-match" type="button" data-quiz-pack="compatibility">
+              <span class="quiz-pack-symbol" aria-hidden="true">♡ ♡</span>
+              <strong data-edit-text="text-quiz-16">Đo độ ăn ý</strong>
+              <span data-edit-text="text-quiz-17">Hai người trả lời riêng trên cùng thiết bị, rồi cùng mở kết quả.</span>
+              <small data-quiz-pack-count="compatibility"></small>
+            </button>
           </div>
+        </div>
+        <div id="quiz-handoff" hidden>
+          <h3 class="quiz-picker-title" id="quiz-handoff-title" tabindex="-1">Đến lượt người thứ hai ♡</h3>
+          <p>Câu trả lời của người thứ nhất đã được giữ kín. Hãy chuyển thiết bị cho người thứ hai rồi bấm bắt đầu.</p>
+          <button class="button" id="quiz-second-start" type="button">Bắt đầu lượt người thứ hai →</button>
+          <button class="quiz-change-pack" type="button">Chọn gói khác</button>
         </div>
         <div id="quiz-play" hidden>
           <div class="quiz-pack-bar"><span id="quiz-pack-title"></span><button class="quiz-change-pack" type="button">Đổi gói câu hỏi</button></div>
@@ -484,6 +589,7 @@
           <span class="eyebrow" id="quiz-result-pack">kết quả của chúng mình</span>
           <h3 id="result-title" tabindex="-1"></h3>
           <p id="result-message"></p>
+          <div id="quiz-comparison" class="quiz-comparison" hidden></div>
           <button class="button" id="quiz-restart" type="button">Chơi lại nhé ♡</button>
           <button class="quiz-change-pack" type="button">Chọn gói khác</button>
         </div>
@@ -494,14 +600,14 @@
     <section class="content-section dream-section" id="dreams">
       <div class="wrap">
         <div class="section-heading">
-          <span class="eyebrow">còn nhiều điều chờ mình</span>
-          <h2>Góc ước mơ của chúng mình</h2>
-          <p>Gửi gắm những điều mình muốn cùng nhau thực hiện vào từng quả bóng nhỏ.</p>
+          <span class="eyebrow" data-edit-text="text-dreams-1">còn nhiều điều chờ mình</span>
+          <h2 data-edit-text="text-dreams-2">Góc ước mơ của chúng mình</h2>
+          <p data-edit-text="text-dreams-3" data-edit-multiline="true">Gửi gắm những điều mình muốn cùng nhau thực hiện vào từng quả bóng nhỏ.</p>
         </div>
           <article class="dream-panel shared-dream-garden" aria-labelledby="shared-dream-title">
-            <span class="eyebrow">gửi một điều ước lên trời</span>
-            <h3 id="shared-dream-title">Bong bóng ước mơ của chúng mình</h3>
-            <p class="dream-panel-intro">Chạm vào một quả bóng để gửi gắm ước mơ. Mỗi quả bóng giữ một điều mình muốn cùng nhau thực hiện ♡</p>
+            <span class="eyebrow" data-edit-text="text-dreams-4">gửi một điều ước lên trời</span>
+            <h3 id="shared-dream-title" tabindex="-1" data-edit-text="text-dreams-5">Bong bóng ước mơ của chúng mình</h3>
+            <p class="dream-panel-intro" data-edit-text="text-dreams-6" data-edit-multiline="true">Chạm vào một quả bóng để gửi gắm ước mơ. Mỗi quả bóng giữ một điều mình muốn cùng nhau thực hiện ♡</p>
             <div class="dream-balloon-controls" role="group" aria-label="Điều chỉnh số bóng bay">
               <button id="dream-balloon-less" type="button" aria-label="Bớt một bóng trống">−</button>
               <output id="dream-balloon-count" aria-live="polite">6 bóng bay</output>
@@ -535,15 +641,34 @@
 
     <!-- LỜI KẾT: thay lời nhắn cuối trang tại đây. -->
     <section class="closing">
-      <span class="eyebrow">gửi cậu, người mình thương</span>
-      <h2>Cảm ơn cậu vì đã cùng mình tạo nên “chúng mình”.</h2>
-      <p>Ngày mai, mình lại cùng nhau viết tiếp nhé. ♡</p>
+      <span class="eyebrow" data-edit-text="text-page-2">gửi cậu, người mình thương</span>
+      <h2 data-edit-text="text-page-3">Cảm ơn cậu vì đã cùng mình tạo nên “chúng mình”.</h2>
+      <p data-edit-text="text-page-4" data-edit-multiline="true">Ngày mai, mình lại cùng nhau viết tiếp nhé. ♡</p>
     </section>
   </main>
   <!-- CHÂN TRANG: chỉnh lời ký tên hoặc lời nhắn ngắn tại đây. -->
-  <footer>Một món quà nhỏ, làm bằng thật nhiều thương mến ♡</footer>
+  <footer data-edit-text="text-page-5">Một món quà nhỏ, làm bằng thật nhiều thương mến ♡</footer>
 
   <!-- SLIDESHOW ALBUM: ảnh lớn, hiệu ứng chuyển ảnh, nút điều khiển và trạng thái chờ ảnh. -->
+  <div class="day-sky" id="day-sky" aria-hidden="true" hidden>
+    <div class="day-sun"></div>
+    <div id="day-clouds"></div>
+  </div>
+  <div class="night-sky" id="night-sky" hidden>
+    <div id="night-starfield" aria-hidden="true"></div>
+    <button class="shooting-star" id="shooting-star" type="button" aria-label="Bắt sao băng để viết điều ước chung" title="Bấm để gửi điều ước chung" hidden></button>
+  </div>
+  <dialog class="star-wish-dialog" id="star-wish-dialog" aria-labelledby="star-wish-title">
+    <button class="star-wish-close" id="star-wish-close" type="button" aria-label="Đóng điều ước">×</button>
+    <h2 id="star-wish-title">Điều ước chung ✦</h2>
+    <form id="star-wish-form">
+      <label for="star-wish-input">Mình muốn cùng nhau…</label>
+      <textarea id="star-wish-input" rows="4" maxlength="240" required placeholder="Gửi một điều ước cho hai đứa…"></textarea>
+      <button class="button" id="star-wish-save" type="submit">Lưu điều ước ♡</button>
+    </form>
+    <p id="star-wish-status" role="status" aria-live="polite"></p>
+    <a class="button" id="star-wish-view" href="#dreams" hidden>Xem ước mơ →</a>
+  </dialog>
   <dialog class="album-slideshow" id="album-slideshow" aria-labelledby="album-slideshow-title">
     <button class="album-slideshow-close" id="album-slideshow-close" type="button" aria-label="Đóng album">×</button>
     <div class="album-slideshow-content">
@@ -572,14 +697,33 @@
     </div>
   </dialog>
 
+  <button class="back-to-top" id="back-to-top" type="button" aria-label="Về đầu trang" title="Về đầu trang" hidden>
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg>
+  </button>
+
   <!-- Tải các chức năng và tương tác của trang từ file JavaScript riêng. -->
   <p class="image-upload-status" id="image-upload-status" role="status" aria-live="polite" hidden></p>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="config.js" defer></script>
-  <script src="cloud.js" defer></script>
-  <script src="notifications.js" defer></script>
-  <script src="script.js" defer></script>
-  <script src="dreams.js" defer></script>
-  <script src="ui.js" defer></script>
+  <script src="assets/js/config.js" defer></script>
+  <script src="assets/js/cloud.js" defer></script>
+  <script src="assets/js/notifications.js" defer></script>
+  <script src="assets/js/script.js" defer></script>
+  <script src="assets/js/dreams.js" defer></script>
+  <script src="assets/js/ui.js" defer></script>
+  <script src="assets/js/text-editor.js" defer></script>
+  <script src="assets/js/effects.js" defer></script>
+  <script src="assets/js/animations.js" defer></script>
+  <script src="assets/js/night-topbar.js" defer></script>
+  <script src="assets/js/page-motion.js" defer></script>
+  <script src="assets/js/album-motion.js" defer></script>
+  <script src="assets/js/floating-frames.js" defer></script>
+  <script src="assets/js/stories.js" defer></script>
+  <script src="assets/js/night-sky.js" defer></script>
+  <script src="assets/js/day-sky.js" defer></script>
+  <script src="assets/js/celebrations.js" defer></script>
+  <script src="assets/js/management-ui.js" defer></script>
+  <script src="assets/js/content-management.js" defer></script>
+  <script src="assets/js/media-management.js" defer></script>
+  <script src="assets/js/games-management.js" defer></script>
 </body>
 </html>
